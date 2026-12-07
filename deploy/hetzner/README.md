@@ -7,7 +7,7 @@ Everything runs on the server; nothing is needed on a local computer.
 Open the server's console (Hetzner Cloud Console > your server > Console, or SSH) and run as root:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/rzvsd/jobops/main/deploy/hetzner/bootstrap.sh | bash
+curl -fsSL https://raw.githubusercontent.com/rzvsd/JobOPS/main/deploy/hetzner/bootstrap.sh | bash
 ```
 
 Optional settings, put in front of `bash`: `JOBOPS_PORT=8080` (default 3005), `JOBOPS_BRANCH=main`, `JOBOPS_DIR=/opt/jobops`.

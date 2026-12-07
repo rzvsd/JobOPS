@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # One-time setup of JobOps on a fresh or existing Hetzner (Debian/Ubuntu) server.
 # Run as root (or with sudo):
-#   curl -fsSL https://raw.githubusercontent.com/rzvsd/jobops/main/deploy/hetzner/bootstrap.sh | sudo bash
+#   curl -fsSL https://raw.githubusercontent.com/rzvsd/JobOPS/main/deploy/hetzner/bootstrap.sh | sudo bash
 # After this, the server checks GitHub every 5 minutes and redeploys itself
 # when the branch changes, so no one needs to SSH in again.
 set -euo pipefail
 
-REPO_URL="${JOBOPS_REPO_URL:-https://github.com/rzvsd/jobops.git}"
+REPO_URL="${JOBOPS_REPO_URL:-https://github.com/rzvsd/JobOPS.git}"
 BRANCH="${JOBOPS_BRANCH:-main}"
 APP_DIR="${JOBOPS_DIR:-/opt/jobops}"
 PORT="${JOBOPS_PORT:-3005}"
