@@ -4,6 +4,7 @@ export * from "./auth";
 export * from "./auth-session";
 export * from "./auth-sso";
 export * from "./billing";
+export * from "./follow-ups";
 export * from "./ghostwriter";
 export * from "./jobs";
 export * from "./pipeline";

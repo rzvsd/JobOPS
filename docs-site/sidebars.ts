@@ -36,6 +36,7 @@ const sidebars: SidebarsConfig = {
         "features/reactive-resume",
         "features/in-progress-board",
         "features/ghostwriter",
+        "features/follow-ups",
         "features/post-application-tracking",
         "features/visa-sponsors",
         "features/tracer-links",

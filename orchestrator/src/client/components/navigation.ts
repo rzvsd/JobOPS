@@ -6,6 +6,7 @@ import {
   Inbox,
   LayoutDashboard,
   Link2,
+  MailCheck,
   Settings,
   Shield,
 } from "lucide-react";
@@ -43,6 +44,7 @@ export const NAV_LINKS: NavLink[] = [
     activePaths: ["/design-resume"],
   },
   { to: "/tracking-inbox", label: "Tracking Inbox", icon: Inbox },
+  { to: "/follow-ups", label: "Follow-ups", icon: MailCheck },
   {
     to: "/tracer-links",
     label: "Tracer Links",
