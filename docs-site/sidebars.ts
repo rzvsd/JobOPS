@@ -37,6 +37,7 @@ const sidebars: SidebarsConfig = {
         "features/in-progress-board",
         "features/ghostwriter",
         "features/follow-ups",
+        "features/apply-pack",
         "features/post-application-tracking",
         "features/visa-sponsors",
         "features/tracer-links",

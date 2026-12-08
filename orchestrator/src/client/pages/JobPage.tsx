@@ -79,6 +79,7 @@ import {
 } from "../components/LogEventModal";
 import { getDeleteEventDescription } from "./job/deleteEventDescription";
 import { JobTimeline } from "./job/Timeline";
+import { JobApplyPackPanel } from "./job-page/JobApplyPackPanel";
 import { JobDocumentsPanel } from "./job-page/JobDocumentsPanel";
 import { JobEmailsPanel } from "./job-page/JobEmailsPanel";
 import { JobNotesCard } from "./job-page/JobNotesCard";
@@ -95,6 +96,7 @@ const normalizeMemoryView = (view: string | undefined): JobMemoryView => {
     view === "documents" ||
     view === "timeline" ||
     view === "emails" ||
+    view === "apply" ||
     view === "ghostwriter"
   ) {
     return view;
@@ -898,6 +900,22 @@ export const JobPage: React.FC = () => {
             )}
 
             {activeMemoryView === "emails" && <JobEmailsPanel jobId={job.id} />}
+
+            {activeMemoryView === "apply" && (
+              <JobApplyPackPanel
+                job={job}
+                onViewPdf={() => {
+                  if (pdfActionsDisabled) return;
+                  void openJobPdf(job.id).catch((error) => {
+                    toast.error(
+                      error instanceof Error
+                        ? error.message
+                        : "Could not open PDF",
+                    );
+                  });
+                }}
+              />
+            )}
 
             {activeMemoryView === "ghostwriter" && (
               <section className="">

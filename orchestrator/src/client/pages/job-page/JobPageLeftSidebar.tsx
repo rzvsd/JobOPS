@@ -6,6 +6,7 @@ import {
   FolderKanban,
   Mail,
   MessageSquareText,
+  Send,
   Sparkles,
 } from "lucide-react";
 import type React from "react";
@@ -22,6 +23,7 @@ export type JobMemoryView =
   | "documents"
   | "timeline"
   | "emails"
+  | "apply"
   | "ghostwriter";
 
 type JobPageLeftSidebarProps = {
@@ -58,6 +60,11 @@ const memoryLinks = [
     id: "emails" as const,
     label: "Emails",
     icon: Mail,
+  },
+  {
+    id: "apply" as const,
+    label: "Apply pack",
+    icon: Send,
   },
   {
     id: "ghostwriter" as const,

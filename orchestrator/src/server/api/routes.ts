@@ -4,6 +4,7 @@
 
 import { Router } from "express";
 import { appStatusRouter } from "./routes/app-status";
+import { applyPackRouter } from "./routes/apply-pack";
 import { authRouter } from "./routes/auth";
 import { authSsoRouter } from "./routes/auth-sso";
 import { backupRouter } from "./routes/backup";
@@ -34,6 +35,7 @@ export const apiRouter = Router();
 apiRouter.use("/app", appStatusRouter);
 apiRouter.use("/billing", billingRouter);
 apiRouter.use("/jobs", jobsRouter);
+apiRouter.use("/apply-pack", applyPackRouter);
 apiRouter.use("/follow-ups", followUpsRouter);
 apiRouter.use("/jobs/:id/chat", ghostwriterRouter);
 apiRouter.use("/demo", demoRouter);
