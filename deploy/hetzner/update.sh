@@ -1,21 +1,29 @@
 #!/usr/bin/env bash
-# Called by jobops-update.timer. Redeploys only when the tracked branch moved.
+# Called by jobops-update.timer. Downloads the image GitHub built for the
+# branch and restarts the container only when the image changed. Nothing is
+# built on the server.
 set -euo pipefail
 
 APP_DIR="${APP_DIR:-/opt/jobops}"
 BRANCH="${BRANCH:-main}"
 cd "${APP_DIR}"
 
+# Keep compose files and these scripts current.
 git fetch --quiet --depth 1 origin "${BRANCH}"
-local_rev=$(git rev-parse HEAD)
-remote_rev=$(git rev-parse "origin/${BRANCH}")
-
-if [ "${local_rev}" = "${remote_rev}" ] && docker ps --format '{{.Names}}' | grep -qx job-ops; then
-  exit 0
+if [ "$(git rev-parse HEAD)" != "$(git rev-parse "origin/${BRANCH}")" ]; then
+  git checkout --quiet -B "${BRANCH}" "origin/${BRANCH}"
+  install -m 0755 deploy/hetzner/update.sh /usr/local/bin/jobops-update
 fi
 
-echo "[jobops] deploying ${remote_rev} (was ${local_rev})"
-git checkout --quiet -B "${BRANCH}" "origin/${BRANCH}"
-GITHUB_TOKEN="" docker compose up -d --build --remove-orphans
-docker image prune -f >/dev/null
-echo "[jobops] deployed ${remote_rev}"
+before=$(docker image inspect --format '{{.Id}}' "${JOBOPS_IMAGE}" 2>/dev/null || true)
+if ! docker compose pull --quiet job-ops; then
+  echo "[jobops] image ${JOBOPS_IMAGE} not available yet (GitHub may still be building it)"
+  exit 0
+fi
+after=$(docker image inspect --format '{{.Id}}' "${JOBOPS_IMAGE}")
+
+if [ "${before}" != "${after}" ] || ! docker ps --format '{{.Names}}' | grep -qx job-ops; then
+  echo "[jobops] starting image ${after}"
+  docker compose up -d --no-build --remove-orphans
+  docker image prune -f >/dev/null
+fi

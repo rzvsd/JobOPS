@@ -3,13 +3,14 @@
 # Run as root (or with sudo):
 #   curl -fsSL https://raw.githubusercontent.com/rzvsd/JobOPS/main/deploy/hetzner/bootstrap.sh | sudo bash
 # After this, the server checks GitHub every 5 minutes and redeploys itself
-# when the branch changes, so no one needs to SSH in again.
+# when GitHub publishes a new image, so no one needs to SSH in again.
 set -euo pipefail
 
 REPO_URL="${JOBOPS_REPO_URL:-https://github.com/rzvsd/JobOPS.git}"
 BRANCH="${JOBOPS_BRANCH:-main}"
 APP_DIR="${JOBOPS_DIR:-/opt/jobops}"
 PORT="${JOBOPS_PORT:-3005}"
+IMAGE="${JOBOPS_IMAGE:-ghcr.io/rzvsd/job-ops:${BRANCH}}"
 
 log() { printf '\n[jobops] %s\n' "$*"; }
 
@@ -40,7 +41,7 @@ if ! docker compose version >/dev/null 2>&1; then
   apt-get update -y && apt-get install -y docker-compose-plugin
 fi
 
-# Building the image needs more memory than the smallest servers have.
+# Headless Chrome for scraping and PDFs needs headroom on small servers.
 mem_mb=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)
 if [ "$mem_mb" -lt 6000 ] && ! swapon --show | grep -q .; then
   log "Adding a 4 GB swap file (server has ${mem_mb} MB RAM)"
@@ -61,10 +62,12 @@ cd "${APP_DIR}"
 touch .env
 mkdir -p data
 
-# Publish on the chosen port instead of the default 3005.
+# Use the image GitHub builds for this branch, and publish on the chosen port.
 cat > docker-compose.override.yml <<YAML
 services:
   job-ops:
+    image: ${IMAGE}
+    pull_policy: missing
     ports: !override
       - "${PORT}:3001"
 YAML
@@ -72,13 +75,14 @@ YAML
 cat > /etc/jobops.env <<ENV
 APP_DIR=${APP_DIR}
 BRANCH=${BRANCH}
+JOBOPS_IMAGE=${IMAGE}
 ENV
 
 install -m 0755 "${APP_DIR}/deploy/hetzner/update.sh" /usr/local/bin/jobops-update
 
 cat > /etc/systemd/system/jobops-update.service <<'UNIT'
 [Unit]
-Description=Pull and redeploy JobOps when its branch changes
+Description=Download and restart JobOps when GitHub publishes a new image
 After=network-online.target docker.service
 Wants=network-online.target
 
@@ -104,9 +108,17 @@ UNIT
 systemctl daemon-reload
 systemctl enable --now jobops-update.timer
 
-log "Building and starting JobOps (the first build takes 5-15 minutes)"
-GITHUB_TOKEN="" docker compose up -d --build
+log "Removing leftovers from earlier server-side builds"
+docker builder prune -af >/dev/null 2>&1 || true
 
-ip=$(curl -fsS https://api.ipify.org 2>/dev/null || hostname -I | awk '{print $1}')
+log "Downloading the JobOps image built by GitHub (a few minutes)"
+if ! docker compose pull job-ops; then
+  echo "Could not download ${IMAGE}. Check that the server-image workflow ran on GitHub (Actions tab) and that the package is public." >&2
+  exit 1
+fi
+docker compose up -d --no-build
+
+ip=$(tailscale ip -4 2>/dev/null | head -n1 || true)
+[ -n "${ip}" ] || ip=$(curl -fsS https://api.ipify.org 2>/dev/null || hostname -I | awk '{print $1}')
 log "Done. Open http://${ip}:${PORT} to create the first account."
 log "Logs: journalctl -u jobops-update -n 50   |   docker logs job-ops --tail 100"
