@@ -104,9 +104,11 @@ export const SearchReachSection: React.FC<SearchReachSectionProps> = ({
             return (
               <label
                 key={group.id}
+                htmlFor={`reach-group-${group.id}`}
                 className="flex items-start gap-2 rounded-md border border-border/60 p-3 text-sm"
               >
                 <Checkbox
+                  id={`reach-group-${group.id}`}
                   checked={checked}
                   onCheckedChange={(value) => toggleGroup(keys, value === true)}
                   aria-label={group.label}
