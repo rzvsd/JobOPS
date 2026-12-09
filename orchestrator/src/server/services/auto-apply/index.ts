@@ -352,8 +352,15 @@ export async function runAutoApply(
       "applied",
       "in_progress",
     ]);
+    // An unconfirmed submit may have gone through, so its role is taken too.
     const appliedRoles = new Set(
-      allJobs.filter((job) => job.status !== "ready").map(roleKey),
+      allJobs
+        .filter(
+          (job) =>
+            job.status !== "ready" ||
+            records.get(job.id)?.outcome === "unconfirmed",
+        )
+        .map(roleKey),
     );
     const candidates = allJobs
       .filter(
@@ -428,7 +435,10 @@ export async function runAutoApply(
         summary.submitted += 1;
         sentToday += 1;
       } else {
-        if (record.outcome === "unconfirmed") sentToday += 1;
+        if (record.outcome === "unconfirmed") {
+          sentToday += 1;
+          appliedRoles.add(roleKey(job));
+        }
         summary.needsManual += 1;
       }
       logger.info("Auto-apply attempt finished", {

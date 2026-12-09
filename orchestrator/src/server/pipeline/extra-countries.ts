@@ -25,7 +25,12 @@ export function buildExtraCountryIntent(
     searchCities: "",
     workplaceTypes:
       country === REMOTE_WORLDWIDE_KEY ? ["remote"] : primary.workplaceTypes,
-    searchScope: "selected_only",
+    // "worldwide" is not a real country to match against: let the remote
+    // worldwide path accept remote jobs wherever they are listed.
+    searchScope:
+      country === REMOTE_WORLDWIDE_KEY
+        ? "selected_plus_remote_worldwide"
+        : "selected_only",
     matchStrictness: primary.matchStrictness,
     proximity: null,
   });

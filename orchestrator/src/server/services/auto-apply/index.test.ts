@@ -171,6 +171,87 @@ describe.sequential("auto-apply service", () => {
     expect(attempt).not.toHaveBeenCalled();
   });
 
+  it("treats an unconfirmed submit as taken for that role", async () => {
+    const first = await readyJob(1, 90);
+    await readyJob(
+      2,
+      80,
+      "https://jobs.lever.co/acme/0a1b2c3d-1111-2222-3333-444455556666",
+      { title: "Role 1" },
+    );
+    const attempt = vi.fn(
+      async (_input: AttemptInput): Promise<AttemptResult> => ({
+        ...submitted,
+        outcome: "unconfirmed",
+        reasonCode: "no_confirmation",
+        reason: "No confirmation",
+      }),
+    );
+    await autoApply.runAutoApply(deps(attempt));
+    expect(attempt.mock.calls.map(([input]) => input.job.id)).toEqual([
+      first.id,
+    ]);
+    expect((await jobsRepo.getJobById(first.id))?.status).toBe("ready");
+    attempt.mockClear();
+    await autoApply.runAutoApply(deps(attempt));
+    expect(attempt).not.toHaveBeenCalled();
+  });
+
+  it("keeps records, settings and the busy lock apart between workspaces", async () => {
+    const { db, schema } = await import("@server/db/index");
+    const { runWithRequestContext } = await import("@infra/request-context");
+    await db
+      .insert(schema.tenants)
+      .values({ id: "tenant_b", name: "B", slug: "b" });
+    const inB = <T>(fn: () => Promise<T>) =>
+      runWithRequestContext({ requestId: "t", tenantId: "tenant_b" }, fn);
+
+    const jobA = await readyJob(1, 90);
+    // Workspace B has auto-apply off and no jobs of its own.
+    expect(
+      (await inB(() => autoApply.runAutoApply(deps(async () => submitted))))
+        .stoppedBy,
+    ).toBe("disabled");
+
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const runA = autoApply.runAutoApply(
+      deps(async () => {
+        await gate;
+        return submitted;
+      }),
+    );
+    await vi.waitFor(async () =>
+      expect((await autoApply.getAutoApplyOverview()).running).toBe(true),
+    );
+    // A's run in progress does not block or show up in B.
+    await inB(() => settingsRepo.setSetting("autoApplyEnabled", "1"));
+    const overviewB = await inB(() => autoApply.getAutoApplyOverview());
+    expect(overviewB.running).toBe(false);
+    expect(
+      (await inB(() => autoApply.runAutoApply(deps(async () => submitted))))
+        .stoppedBy,
+    ).toBe("no_more_jobs");
+    release();
+    expect((await runA).submitted).toBe(1);
+
+    const afterB = await inB(() => autoApply.getAutoApplyOverview());
+    expect(afterB.appliedByBot).toHaveLength(0);
+    expect(afterB.needsYou).toHaveLength(0);
+    expect(afterB.submittedToday).toBe(0);
+    expect((await autoApply.getAutoApplyOverview()).appliedByBot[0].jobId).toBe(
+      jobA.id,
+    );
+    expect(
+      await inB(async () => autoApply.getAutoApplyScreenshotPath(jobA.id)),
+    ).not.toBe(autoApply.getAutoApplyScreenshotPath(jobA.id));
+    await expect(inB(() => autoApply.testAutoApply(jobA.id))).rejects.toThrow(
+      /not found/i,
+    );
+  });
+
   it("a test run never marks the job applied and can be followed by a real one", async () => {
     const job = await readyJob(1, 90);
     const record = await autoApply.testAutoApply(

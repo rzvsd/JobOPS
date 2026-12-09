@@ -214,6 +214,13 @@ describe.skipIf(!chromiumPath)("attemptApplication (real browser)", () => {
     expect(result.outcome).toBe("unconfirmed");
   }, 60000);
 
+  it("does not take wording already on the form for a confirmation", async () => {
+    // The fixture shows "Thank you for your interest" above the form, and
+    // in this mode Submit changes nothing on the page.
+    const result = await run("/form?mode=silent", { submitTimeoutMs: 4000 });
+    expect(result.outcome).not.toBe("submitted");
+  }, 60000);
+
   it("recognises closed jobs and login walls", async () => {
     expect((await run("/closed")).reasonCode).toBe("job_closed");
     expect((await run("/login")).reasonCode).toBe("login_required");

@@ -282,6 +282,11 @@ export async function submitForm(
     };
   }
   const urlBefore = page.url();
+  // Wording like "thank you for your interest" can sit on the form itself.
+  // Only a confirmation that was not there before Submit counts.
+  const confirmedBefore = CONFIRMATION_PATTERN.test(
+    `${await pageText(page)}\n${scope === page ? "" : await pageText(scope)}`,
+  );
   await button.scrollIntoViewIfNeeded().catch(() => undefined);
   await button.click({ timeout: 10000 });
 
@@ -293,8 +298,9 @@ export async function submitForm(
     const text = `${await pageText(page)}\n${
       liveScope === page ? "" : await pageText(liveScope)
     }`;
+    const formGone = !(await button.isVisible().catch(() => false));
     if (
-      CONFIRMATION_PATTERN.test(text) ||
+      (CONFIRMATION_PATTERN.test(text) && (!confirmedBefore || formGone)) ||
       (page.url() !== urlBefore && CONFIRMATION_URL_PATTERN.test(page.url()))
     ) {
       return { status: "submitted" };
