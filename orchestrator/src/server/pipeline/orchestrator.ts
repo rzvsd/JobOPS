@@ -44,6 +44,7 @@ import {
 } from "../services/resumeProjects";
 import { LlmNotConfiguredError } from "../services/scorer";
 import { generateTailoring } from "../services/summary";
+import { discoverExtraCountries, readExtraCountries } from "./extra-countries";
 import {
   type PendingChallenge,
   progressHelpers,
@@ -597,6 +598,27 @@ export async function runPipeline(
       // The pre-loop persist only captured the initial sourceErrors; retries
       // and cancelled-source notes appended inside the loop need saving too.
       if (pausedForChallenges) {
+        await persistResultSummary({ stage: "discovery", sourceErrors });
+      }
+
+      const extraCountries = await readExtraCountries(
+        locationIntent.selectedCountry,
+      );
+      if (extraCountries.length > 0) {
+        ensureNotCancelled(scopeKey);
+        pipelineLogger.info("Searching extra countries", {
+          countries: extraCountries,
+        });
+        const extra = await discoverExtraCountries({
+          countries: extraCountries,
+          mergedConfig,
+          primaryIntent: locationIntent,
+          existingJobs: discoveredJobs,
+          shouldCancel: () =>
+            getPipelineState(scopeKey).cancelRequestedAt !== null,
+        });
+        discoveredJobs = [...discoveredJobs, ...extra.jobs];
+        sourceErrors = [...sourceErrors, ...extra.sourceErrors];
         await persistResultSummary({ stage: "discovery", sourceErrors });
       }
 

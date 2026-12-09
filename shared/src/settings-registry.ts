@@ -712,6 +712,32 @@ export const settingsRegistry = {
     parse: parseIntOrNull,
     serialize: serializeNullableNumber,
   },
+  extraCountries: {
+    kind: "typed" as const,
+    schema: z.array(z.string().trim().min(1).max(100)).max(40),
+    default: (): string[] => [],
+    parse: parseJsonArrayOrNull,
+    serialize: serializeNullableJsonArray,
+  },
+  autoRunHour: {
+    kind: "typed" as const,
+    schema: z.number().int().min(0).max(23).nullable(),
+    default: (): number | null => null,
+    parse: (raw: string | undefined): number | null => {
+      const parsed = raw ? parseInt(raw, 10) : NaN;
+      if (Number.isNaN(parsed)) return null;
+      return Math.min(23, Math.max(0, parsed));
+    },
+    serialize: serializeNullableNumber,
+  },
+  autoRunLastDate: {
+    kind: "typed" as const,
+    schema: z.string().trim().max(20),
+    default: (): string => "",
+    parse: parseNonEmptyStringOrNull,
+    serialize: (value: string | null | undefined): string | null =>
+      value ?? null,
+  },
   jobspyCountryIndeed: {
     kind: "typed" as const,
     schema: z.string().trim().max(100),

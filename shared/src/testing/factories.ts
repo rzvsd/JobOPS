@@ -271,6 +271,9 @@ export const createAppSettings = (
     default: "",
     override: null,
   },
+  extraCountries: { value: [], default: [], override: null },
+  autoRunHour: { value: null, default: null, override: null },
+  autoRunLastDate: { value: "", default: "", override: null },
   showSponsorInfo: { value: true, default: true, override: null },
   renderMarkdownInJobDescriptions: {
     value: true,

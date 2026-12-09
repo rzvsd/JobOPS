@@ -10,6 +10,7 @@ import { initializeExtractorRegistry } from "./extractors/registry";
 import { deleteExpiredOrRevokedAuthSessions } from "./repositories/auth-sessions";
 import * as settingsRepo from "./repositories/settings";
 import { initializeActivationAnalyticsSafely } from "./services/activation-funnel";
+import { startAutoRunScheduler } from "./services/auto-run";
 import {
   getBackupSettings,
   setBackupSettings,
@@ -81,6 +82,14 @@ async function startServer() {
       await initializeVisaSponsors();
     } catch (error) {
       logger.warn("Failed to initialize visa sponsors service", {
+        error: sanitizeUnknown(error),
+      });
+    }
+
+    try {
+      startAutoRunScheduler();
+    } catch (error) {
+      logger.warn("Failed to start the daily automatic run scheduler", {
         error: sanitizeUnknown(error),
       });
     }

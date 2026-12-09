@@ -289,6 +289,9 @@ export interface AppSettings {
   locationMatchStrictness: Resolved<LocationMatchStrictness>;
   jobspyResultsWanted: Resolved<number>;
   jobspyCountryIndeed: Resolved<string>;
+  extraCountries: Resolved<string[]>;
+  autoRunHour: Resolved<number | null>;
+  autoRunLastDate: Resolved<string>;
   showSponsorInfo: Resolved<boolean>;
   renderMarkdownInJobDescriptions: Resolved<boolean>;
   autoTailorOnManualImport: Resolved<boolean>;

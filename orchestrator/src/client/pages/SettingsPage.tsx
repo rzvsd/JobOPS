@@ -28,6 +28,7 @@ import { ModelSettingsSection } from "@client/pages/settings/components/ModelSet
 import { PromptTemplatesSection } from "@client/pages/settings/components/PromptTemplatesSection";
 import { ReactiveResumeSection } from "@client/pages/settings/components/ReactiveResumeSection";
 import { ScoringSettingsSection } from "@client/pages/settings/components/ScoringSettingsSection";
+import { SearchReachSection } from "@client/pages/settings/components/SearchReachSection";
 import { TracerLinksSettingsSection } from "@client/pages/settings/components/TracerLinksSettingsSection";
 import { WebhooksSection } from "@client/pages/settings/components/WebhooksSection";
 import {
@@ -140,9 +141,11 @@ type SettingsSectionId =
   | "environment"
   | "display"
   | "backup"
-  | "danger-zone";
+  | "danger-zone"
+  | "search-reach";
 
 type SettingsGroupId =
+  | "search"
   | "account"
   | "ai"
   | "scoring"
@@ -166,6 +169,28 @@ type SettingsNavGroup = {
 };
 
 const SETTINGS_NAV_GROUPS: SettingsNavGroup[] = [
+  {
+    id: "search",
+    label: "Search",
+    items: [
+      {
+        id: "search-reach",
+        label: "Countries & daily run",
+        description:
+          "Extra countries searched on every run, and the daily automatic run.",
+        searchTerms: [
+          "countries",
+          "country",
+          "europe",
+          "remote",
+          "worldwide",
+          "schedule",
+          "daily",
+          "automatic",
+        ],
+      },
+    ],
+  },
   {
     id: "account",
     label: "Account",
@@ -372,6 +397,7 @@ const SECTION_FIELD_MAP: Record<
   ],
   backup: ["backupEnabled", "backupHour", "backupMaxCount"],
   "danger-zone": [],
+  "search-reach": [],
 };
 
 function matchesSettingsSearch(
@@ -1642,6 +1668,9 @@ export const SettingsPage: React.FC = () => {
 
   let activeSectionContent: React.ReactNode;
   switch (activeSection) {
+    case "search-reach":
+      activeSectionContent = <SearchReachSection settings={settings} />;
+      break;
     case "billing":
       activeSectionContent = (
         <BillingSettingsSection
@@ -1832,7 +1861,8 @@ export const SettingsPage: React.FC = () => {
                 : null
             }
             actions={
-              activeSection === "billing" ? null : (
+              activeSection === "billing" ||
+              activeSection === "search-reach" ? null : (
                 <>
                   {activeSectionIsDirty ? (
                     <Button
