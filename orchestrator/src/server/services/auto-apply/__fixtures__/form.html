@@ -51,20 +51,21 @@
     <script>
       const combo = document.getElementById("q_sponsor");
       const list = document.getElementById("q_sponsor-list");
-      combo.addEventListener("click", () => (list.style.display = "block"));
+      combo.addEventListener("click", () => { list.style.display = "block"; });
       combo.addEventListener("keydown", (e) => { if (e.key === "Escape") list.style.display = "none"; });
-      list.querySelectorAll("[role=option]").forEach((o) =>
-        o.addEventListener("click", () => { combo.value = o.textContent; combo.dataset.picked = o.textContent; list.style.display = "none"; }));
+      for (const o of list.querySelectorAll("[role=option]")) {
+        o.addEventListener("click", () => { combo.value = o.textContent; combo.dataset.picked = o.textContent; list.style.display = "none"; });
+      }
       document.getElementById("cookie-ok").addEventListener("click", (e) => e.target.parentElement.remove());
       document.getElementById("application-form").addEventListener("submit", (e) => {
         e.preventDefault();
         const val = (id) => document.getElementById(id).value;
         const data = {
           first_name: val("first_name"), last_name: val("last_name"), email: val("email"), phone: val("phone"),
-          resume: (document.getElementById("resume").files[0] || {}).name || "",
-          cover: (document.getElementById("cover_letter").files[0] || {}).name || "",
+          resume: document.getElementById("resume").files[0]?.name || "",
+          cover: document.getElementById("cover_letter").files[0]?.name || "",
           linkedin: val("q_linkedin"), sponsor: combo.dataset.picked || "", salary: val("q_salary"), why: val("q_why"),
-          country: val("q_country"), auth: (document.querySelector("input[name=auth]:checked") || {}).value || "",
+          country: val("q_country"), auth: document.querySelector("input[name=auth]:checked")?.value || "",
           gender: val("gender"), privacy: document.getElementById("privacy").checked, news: document.getElementById("news").checked,
           honeypot: document.querySelector("[name=website_hp]").value,
         };

@@ -54,7 +54,9 @@ describe.skipIf(!chromiumPath)("attemptApplication (real browser)", () => {
       res.setHeader("content-type", "text/html");
       res.end(req.url?.startsWith("/form") ? fixture : "<p>frame</p>");
     });
-    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    await new Promise<void>((resolve) =>
+      server.listen(0, "127.0.0.1", resolve),
+    );
     baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     const { chromium } = await import("playwright");
     browser = await chromium.launch({
@@ -85,7 +87,11 @@ describe.skipIf(!chromiumPath)("attemptApplication (real browser)", () => {
         return { id: field.id, known: true, answer: "No" };
       }
       if (label.includes("salary")) {
-        return { id: field.id, known: true, answer: "60,000 EUR gross per year" };
+        return {
+          id: field.id,
+          known: true,
+          answer: "60,000 EUR gross per year",
+        };
       }
       if (label.includes("why")) {
         return { id: field.id, known: true, answer: "I like logistics." };

@@ -101,7 +101,8 @@ autoApplyRouter.get(
     }
     res.setHeader("Cache-Control", "no-store");
     res.sendFile(path, (error) => {
-      if (error && !res.headersSent) fail(res, notFound("Screenshot not found"));
+      if (error && !res.headersSent)
+        fail(res, notFound("Screenshot not found"));
     });
   }),
 );

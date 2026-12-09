@@ -8,7 +8,9 @@ import {
 describe("detectAtsTarget", () => {
   it("recognises the four supported form hosts", () => {
     expect(
-      detectAtsTarget("https://job-boards.greenhouse.io/gitlab/jobs/8638232002"),
+      detectAtsTarget(
+        "https://job-boards.greenhouse.io/gitlab/jobs/8638232002",
+      ),
     ).toEqual({
       kind: "greenhouse",
       applyUrl: "https://job-boards.greenhouse.io/gitlab/jobs/8638232002",
@@ -30,7 +32,8 @@ describe("detectAtsTarget", () => {
       "https://jobs.ashbyhq.com/acme/0a1b2c3d-1111-2222-3333-444455556666/application",
     );
     expect(
-      detectAtsTarget("https://apply.workable.com/acme/j/AB12CD34EF/")?.applyUrl,
+      detectAtsTarget("https://apply.workable.com/acme/j/AB12CD34EF/")
+        ?.applyUrl,
     ).toBe("https://apply.workable.com/acme/j/AB12CD34EF/apply/");
   });
 

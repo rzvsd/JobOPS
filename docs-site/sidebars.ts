@@ -38,6 +38,7 @@ const sidebars: SidebarsConfig = {
         "features/ghostwriter",
         "features/follow-ups",
         "features/apply-pack",
+        "features/auto-apply",
         "features/post-application-tracking",
         "features/visa-sponsors",
         "features/tracer-links",

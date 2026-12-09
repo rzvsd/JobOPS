@@ -77,6 +77,10 @@ export const queryKeys = {
     runInsights: (id: string) =>
       [...queryKeys.pipeline.all, "run-insights", id] as const,
   },
+  autoApply: {
+    all: ["auto-apply"] as const,
+    overview: () => [...queryKeys.autoApply.all, "overview"] as const,
+  },
   followUps: {
     all: ["follow-ups"] as const,
     due: () => [...queryKeys.followUps.all, "due"] as const,

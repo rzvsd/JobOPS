@@ -31,6 +31,10 @@ services:
       - PYTHON_PATH=/usr/bin/python3
       # Codex runtime home (stores auth and config)
       - CODEX_HOME=/app/codex-home
+      # Claude Code sign-in (claude_cli provider) lives on the data volume so
+      # it survives image updates. Sign in once with:
+      #   docker exec -it job-ops claude auth login
+      - CLAUDE_CONFIG_DIR=/app/data/claude-home
 
     env_file:
       - path: ./.env

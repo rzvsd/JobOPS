@@ -4,6 +4,7 @@ export * from "./apply-pack";
 export * from "./auth";
 export * from "./auth-session";
 export * from "./auth-sso";
+export * from "./auto-apply";
 export * from "./billing";
 export * from "./follow-ups";
 export * from "./ghostwriter";

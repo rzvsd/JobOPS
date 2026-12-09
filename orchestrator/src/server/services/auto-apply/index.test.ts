@@ -22,8 +22,8 @@ const submitted: AttemptResult = {
 
 describe.sequential("auto-apply service", () => {
   let tempDir: string;
-  let jobsRepo: typeof import("../../repositories/jobs");
-  let settingsRepo: typeof import("../../repositories/settings");
+  let jobsRepo: typeof import("@server/repositories/jobs");
+  let settingsRepo: typeof import("@server/repositories/settings");
   let autoApply: typeof import("./index");
   let pdf: typeof import("../pdf");
 
@@ -32,16 +32,16 @@ describe.sequential("auto-apply service", () => {
     tempDir = await mkdtemp(join(tmpdir(), "job-ops-auto-apply-"));
     process.env.DATA_DIR = tempDir;
     process.env.NODE_ENV = "test";
-    await import("../../db/migrate");
-    jobsRepo = await import("../../repositories/jobs");
-    settingsRepo = await import("../../repositories/settings");
+    await import("@server/db/migrate");
+    jobsRepo = await import("@server/repositories/jobs");
+    settingsRepo = await import("@server/repositories/settings");
     pdf = await import("../pdf");
     autoApply = await import("./index");
     await settingsRepo.setSetting("autoApplyEnabled", "1");
   });
 
   afterEach(async () => {
-    const { closeDb } = await import("../../db/index");
+    const { closeDb } = await import("@server/db/index");
     closeDb();
     await rm(tempDir, { recursive: true, force: true });
   });
@@ -142,16 +142,17 @@ describe.sequential("auto-apply service", () => {
       { title: "Role 1" },
     );
     const failing = await readyJob(3, 70);
-    const attempt = vi.fn(async (input: AttemptInput): Promise<AttemptResult> =>
-      input.job.id === failing.id
-        ? {
-            outcome: "needs_manual",
-            reasonCode: "captcha",
-            reason: "CAPTCHA",
-            answers: [],
-            hasScreenshot: false,
-          }
-        : submitted,
+    const attempt = vi.fn(
+      async (input: AttemptInput): Promise<AttemptResult> =>
+        input.job.id === failing.id
+          ? {
+              outcome: "needs_manual",
+              reasonCode: "captcha",
+              reason: "CAPTCHA",
+              answers: [],
+              hasScreenshot: false,
+            }
+          : submitted,
     );
     await autoApply.runAutoApply(deps(attempt));
     expect(attempt.mock.calls.map(([input]) => input.job.id)).toEqual([

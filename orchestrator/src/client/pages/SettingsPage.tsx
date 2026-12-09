@@ -18,6 +18,7 @@ import {
   toRxResumeValidationPayload,
   validateAndMaybePersistRxResumeMode,
 } from "@client/lib/rxresume-config";
+import { AutoApplySection } from "@client/pages/settings/components/AutoApplySection";
 import { BackupSettingsSection } from "@client/pages/settings/components/BackupSettingsSection";
 import { BillingSettingsSection } from "@client/pages/settings/components/BillingSettingsSection";
 import { ChatSettingsSection } from "@client/pages/settings/components/ChatSettingsSection";
@@ -142,7 +143,8 @@ type SettingsSectionId =
   | "display"
   | "backup"
   | "danger-zone"
-  | "search-reach";
+  | "search-reach"
+  | "auto-apply";
 
 type SettingsGroupId =
   | "search"
@@ -170,6 +172,18 @@ type SettingsNavGroup = {
 
 const SETTINGS_NAV_GROUPS: SettingsNavGroup[] = [
   {
+    id: "account",
+    label: "Account",
+    items: [
+      {
+        id: "billing",
+        label: "Plan & Billing",
+        description: "Your hosted plan, included AI, and Stripe subscription.",
+        searchTerms: ["plan", "billing", "subscription", "stripe", "pro"],
+      },
+    ],
+  },
+  {
     id: "search",
     label: "Search",
     items: [
@@ -189,17 +203,21 @@ const SETTINGS_NAV_GROUPS: SettingsNavGroup[] = [
           "automatic",
         ],
       },
-    ],
-  },
-  {
-    id: "account",
-    label: "Account",
-    items: [
       {
-        id: "billing",
-        label: "Plan & Billing",
-        description: "Your hosted plan, included AI, and Stripe subscription.",
-        searchTerms: ["plan", "billing", "subscription", "stripe", "pro"],
+        id: "auto-apply",
+        label: "Auto-apply",
+        description:
+          "Let the bot submit applications, set its daily cap, and fill in your facts.",
+        searchTerms: [
+          "apply",
+          "automatic",
+          "bot",
+          "submit",
+          "facts",
+          "salary",
+          "notice",
+          "cap",
+        ],
       },
     ],
   },
@@ -398,6 +416,7 @@ const SECTION_FIELD_MAP: Record<
   backup: ["backupEnabled", "backupHour", "backupMaxCount"],
   "danger-zone": [],
   "search-reach": [],
+  "auto-apply": [],
 };
 
 function matchesSettingsSearch(
@@ -1671,6 +1690,9 @@ export const SettingsPage: React.FC = () => {
     case "search-reach":
       activeSectionContent = <SearchReachSection settings={settings} />;
       break;
+    case "auto-apply":
+      activeSectionContent = <AutoApplySection settings={settings} />;
+      break;
     case "billing":
       activeSectionContent = (
         <BillingSettingsSection
@@ -1862,7 +1884,8 @@ export const SettingsPage: React.FC = () => {
             }
             actions={
               activeSection === "billing" ||
-              activeSection === "search-reach" ? null : (
+              activeSection === "search-reach" ||
+              activeSection === "auto-apply" ? null : (
                 <>
                   {activeSectionIsDirty ? (
                     <Button

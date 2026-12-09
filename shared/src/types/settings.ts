@@ -2,12 +2,12 @@ import {
   TYPST_THEME_LABELS,
   TYPST_THEME_VALUES,
 } from "../generated/typst-themes";
-import type { ApplicantFacts } from "./auto-apply";
 import type {
   LocationInputMode,
   LocationMatchStrictness,
   LocationSearchScope,
 } from "../location-preferences";
+import type { ApplicantFacts } from "./auto-apply";
 
 export { TYPST_THEME_LABELS, TYPST_THEME_VALUES };
 

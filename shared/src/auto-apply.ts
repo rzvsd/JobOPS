@@ -33,7 +33,9 @@ function trimSlash(path: string): string {
  * Recognises Greenhouse, Lever, Ashby and Workable job pages. Returns null
  * for everything else (LinkedIn, Workday, company sites, job boards).
  */
-export function detectAtsTarget(raw: string | null | undefined): AtsTarget | null {
+export function detectAtsTarget(
+  raw: string | null | undefined,
+): AtsTarget | null {
   const url = parseUrl(raw);
   if (!url) return null;
   const host = url.hostname.toLowerCase();

@@ -108,7 +108,9 @@ function scanInPage(args: {
       if (node.tagName === "FORM") break;
       if (
         node.getAttribute("aria-required") === "true" ||
-        node.querySelector(":scope > [class*='required' i], :scope > label [class*='required' i], :scope > legend [class*='required' i]")
+        node.querySelector(
+          ":scope > [class*='required' i], :scope > label [class*='required' i], :scope > legend [class*='required' i]",
+        )
       ) {
         return true;
       }
@@ -267,7 +269,10 @@ function scanInPage(args: {
     const texts = buttons.map((child) => clean(child.textContent));
     if (
       buttons.length !== 2 ||
-      texts.map((text) => text.toLowerCase()).sort().join("|") !== "no|yes"
+      texts
+        .map((text) => text.toLowerCase())
+        .sort()
+        .join("|") !== "no|yes"
     ) {
       continue;
     }

@@ -5,9 +5,9 @@
 import { Router } from "express";
 import { appStatusRouter } from "./routes/app-status";
 import { applyPackRouter } from "./routes/apply-pack";
-import { autoApplyRouter } from "./routes/auto-apply";
 import { authRouter } from "./routes/auth";
 import { authSsoRouter } from "./routes/auth-sso";
+import { autoApplyRouter } from "./routes/auto-apply";
 import { backupRouter } from "./routes/backup";
 import { billingRouter } from "./routes/billing";
 import { databaseRouter } from "./routes/database";

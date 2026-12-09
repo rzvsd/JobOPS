@@ -20,6 +20,7 @@ import { OnboardingGate } from "./components/OnboardingGate";
 import { useAnalyticsIdentity } from "./hooks/useAnalyticsIdentity";
 import { useDemoInfo } from "./hooks/useDemoInfo";
 import { setAuthNavigator } from "./lib/auth-navigation";
+import { AutoApplyPage } from "./pages/AutoApplyPage";
 import { DesignResumePage } from "./pages/DesignResumePage";
 import { FollowUpsPage } from "./pages/FollowUpsPage";
 import { GmailOauthCallbackPage } from "./pages/GmailOauthCallbackPage";
@@ -203,6 +204,7 @@ export const App: React.FC = () => {
                 />
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/tracer-links" element={<TracerLinksPage />} />
+                <Route path="/applications" element={<AutoApplyPage />} />
                 <Route path="/follow-ups" element={<FollowUpsPage />} />
                 <Route path="/visa-sponsors" element={<VisaSponsorsPage />} />
                 <Route

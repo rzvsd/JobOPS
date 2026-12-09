@@ -13,7 +13,12 @@ import { join } from "node:path";
 import { badRequest, notFound } from "@infra/errors";
 import { logger } from "@infra/logger";
 import { getDataDir } from "@server/config/dataDir";
+import { db, schema } from "@server/db/index";
 import * as jobsRepo from "@server/repositories/jobs";
+import {
+  getPrivateDataScope,
+  privateDataScopeFilter,
+} from "@server/tenancy/private-scope";
 import { detectAtsTargetForJob } from "@shared/auto-apply.js";
 import { localDateAndHour } from "@shared/search-reach.js";
 import {
@@ -26,11 +31,6 @@ import {
 } from "@shared/types";
 import { and, eq } from "drizzle-orm";
 import type { Browser } from "playwright";
-import { db, schema } from "../../db/index";
-import {
-  getPrivateDataScope,
-  privateDataScopeFilter,
-} from "../../tenancy/private-scope";
 import { transitionStage } from "../applicationTracking";
 import { createConfiguredLlmService, resolveLlmModel } from "../modelSelection";
 import { getPdfPath } from "../pdf";
@@ -114,7 +114,10 @@ async function saveRecord(record: AutoApplyRecord): Promise<void> {
 
 function roleKey(job: Pick<Job, "employer" | "title">): string {
   const clean = (text: string) =>
-    text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    text
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
   return `${clean(job.employer)}|${clean(job.title)}`;
 }
 
@@ -124,7 +127,10 @@ function applicationUrlOf(job: Job): string {
   );
 }
 
-function toListItem(job: Job, record: AutoApplyRecord | null): AutoApplyListItem {
+function toListItem(
+  job: Job,
+  record: AutoApplyRecord | null,
+): AutoApplyListItem {
   return {
     jobId: job.id,
     title: job.title,
@@ -138,10 +144,7 @@ function toListItem(job: Job, record: AutoApplyRecord | null): AutoApplyListItem
   };
 }
 
-function submittedToday(
-  records: Iterable<AutoApplyRecord>,
-  now: Date,
-): number {
+function submittedToday(records: Iterable<AutoApplyRecord>, now: Date): number {
   const today = localDateAndHour(now).date;
   let count = 0;
   for (const record of records) {
@@ -475,7 +478,9 @@ export async function testAutoApply(
     const existing = (await listRecords()).get(job.id);
     if (!existing || existing.outcome === "dry_run") {
       await saveRecord(
-        record.outcome === "dry_run" ? record : { ...record, outcome: "dry_run" },
+        record.outcome === "dry_run"
+          ? record
+          : { ...record, outcome: "dry_run" },
       );
     }
     return record;

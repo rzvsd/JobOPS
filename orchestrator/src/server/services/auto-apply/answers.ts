@@ -69,7 +69,11 @@ function identityValue(field: ScannedField, applicant: Applicant): string {
   if (/last name|family name|surname|\bnume de familie\b/.test(key)) {
     return applicant.lastName;
   }
-  if (/^(full |your |legal )?name$|^full legal name$|^nume( complet)?$/.test(label)) {
+  if (
+    /^(full |your |legal )?name$|^full legal name$|^nume( complet)?$/.test(
+      label,
+    )
+  ) {
     return applicant.fullName;
   }
   if (
@@ -230,14 +234,14 @@ export function buildFormAnswersPrompt(input: {
     "Return one entry in `answers` for every field below, with its id.",
     "",
     "Rules:",
-    "- Factual questions (salary, notice period, start date, work permit, sponsorship, relocation, location, years of experience, languages, education, certifications, yes/no screening questions): answer ONLY from CANDIDATE FACTS and the profile. If they do not contain the answer, set known=false and answer \"\". Never guess, never pick the answer that looks best.",
+    '- Factual questions (salary, notice period, start date, work permit, sponsorship, relocation, location, years of experience, languages, education, certifications, yes/no screening questions): answer ONLY from CANDIDATE FACTS and the profile. If they do not contain the answer, set known=false and answer "". Never guess, never pick the answer that looks best.',
     "- A yes/no question about a skill or experience may be answered from the profile: yes only if the profile clearly shows it, no if it clearly does not, otherwise known=false.",
-    "- Fields with `options`: the answer must be exactly one of the options, copied character for character. For type checkbox_group several options may be given, separated by \" | \". If no option is true for the candidate, set known=false. A list with `moreOptions` is cut short (for example countries): answer with the natural value from the facts.",
-    "- Type checkbox: answer \"yes\" to tick it, \"no\" to leave it.",
-    "- Motivation and free-text questions (why this role, why this company, describe your experience, cover letter, additional information): write 60-120 words in first person from the profile and the job description, in the job description's language. Never invent employers, titles, dates, numbers, degrees or certifications. For an optional \"anything else\" field, answer \"\" with known=true.",
-    "- \"How did you hear about us\": pick or write the job board or \"Company website\".",
-    "- Optional fields you have no true answer for: known=true and answer \"\".",
-    "- coverLetter: 180-260 words, plain text, 3-4 short paragraphs, \"Dear Hiring Team,\", signed with the candidate's name. No salary, no notice period.",
+    '- Fields with `options`: the answer must be exactly one of the options, copied character for character. For type checkbox_group several options may be given, separated by " | ". If no option is true for the candidate, set known=false. A list with `moreOptions` is cut short (for example countries): answer with the natural value from the facts.',
+    '- Type checkbox: answer "yes" to tick it, "no" to leave it.',
+    '- Motivation and free-text questions (why this role, why this company, describe your experience, cover letter, additional information): write 60-120 words in first person from the profile and the job description, in the job description\'s language. Never invent employers, titles, dates, numbers, degrees or certifications. For an optional "anything else" field, answer "" with known=true.',
+    '- "How did you hear about us": pick or write the job board or "Company website".',
+    '- Optional fields you have no true answer for: known=true and answer "".',
+    '- coverLetter: 180-260 words, plain text, 3-4 short paragraphs, "Dear Hiring Team,", signed with the candidate\'s name. No salary, no notice period.',
     "- No markdown, no square-bracket placeholders, no mention of AI or automation.",
     "",
     `CANDIDATE FACTS (JSON): ${JSON.stringify({ name: input.applicant.fullName, email: input.applicant.email, ...facts })}`,

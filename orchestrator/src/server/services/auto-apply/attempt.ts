@@ -23,9 +23,9 @@ import {
 } from "./answers";
 import {
   checkPageBeforeFilling,
+  FormProblem,
   fillForm,
   findFormScope,
-  FormProblem,
   submitForm,
 } from "./form-fill";
 import { type ScannedField, scanForm } from "./form-scan";
@@ -40,10 +40,7 @@ export interface AttemptResult {
 
 export interface AttemptInput {
   browser: Browser;
-  job: Pick<
-    Job,
-    "id" | "title" | "employer" | "jobDescription" | "location"
-  >;
+  job: Pick<Job, "id" | "title" | "employer" | "jobDescription" | "location">;
   target: AtsTarget;
   applicant: Applicant;
   profile: ResumeProfile | null;
@@ -136,7 +133,11 @@ export async function attemptApplication(
       timeout: input.navigationTimeoutMs ?? 45000,
     });
     if (response && response.status() === 404) {
-      return await finish("needs_manual", "job_closed", "The job page is gone.");
+      return await finish(
+        "needs_manual",
+        "job_closed",
+        "The job page is gone.",
+      );
     }
     await page
       .waitForLoadState("networkidle", { timeout: 10000 })
@@ -183,7 +184,9 @@ export async function attemptApplication(
         `The form asks something your facts sheet does not cover: ${unanswered
           .slice(0, 4)
           .map((label) => `"${label.slice(0, 120)}"`)
-          .join(", ")}${unanswered.length > 4 ? ` and ${unanswered.length - 4} more` : ""}.`,
+          .join(
+            ", ",
+          )}${unanswered.length > 4 ? ` and ${unanswered.length - 4} more` : ""}.`,
       );
     }
 
@@ -232,11 +235,10 @@ export async function attemptApplication(
       ats: input.target.kind,
       message: message.slice(0, 300),
     });
-    const code: AutoApplyReasonCode = /LLM|AI |model|provider|API key|CLI/i.test(
-      message,
-    )
-      ? "ai_unavailable"
-      : "error";
+    const code: AutoApplyReasonCode =
+      /LLM|AI |model|provider|API key|CLI/i.test(message)
+        ? "ai_unavailable"
+        : "error";
     return await finish(
       "needs_manual",
       code,

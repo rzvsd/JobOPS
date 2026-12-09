@@ -1,18 +1,18 @@
 import { z } from "zod";
 import { normalizeApplicantFacts } from "./auto-apply";
 import {
+  LOCATION_INPUT_MODE_VALUES,
+  LOCATION_MATCH_STRICTNESS_VALUES,
+  LOCATION_SEARCH_SCOPE_VALUES,
+} from "./location-preferences";
+import { getDefaultPromptTemplate } from "./prompt-template-definitions";
+import {
   type ApplicantFacts,
   AUTO_APPLY_DEFAULT_DAILY_CAP,
   AUTO_APPLY_DEFAULT_MIN_SCORE,
   AUTO_APPLY_MAX_DAILY_CAP,
   EMPTY_APPLICANT_FACTS,
 } from "./types/auto-apply";
-import {
-  LOCATION_INPUT_MODE_VALUES,
-  LOCATION_MATCH_STRICTNESS_VALUES,
-  LOCATION_SEARCH_SCOPE_VALUES,
-} from "./location-preferences";
-import { getDefaultPromptTemplate } from "./prompt-template-definitions";
 import {
   CHAT_STYLE_LANGUAGE_MODE_VALUES,
   CHAT_STYLE_MANUAL_LANGUAGE_VALUES,

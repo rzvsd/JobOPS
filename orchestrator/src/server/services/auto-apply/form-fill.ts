@@ -27,7 +27,8 @@ const CLOSED_PATTERN =
   /no longer (open|available|accepting|active)|job (is |has been )?(closed|filled|removed)|position (is |has been )?(closed|filled)|posting (is |has been )?(closed|removed)|job not found|page not found|couldn'?t find (this|that|the) (job|page)/i;
 const CONFIRMATION_PATTERN =
   /thank you for (applying|your application|your interest)|thanks for applying|application (has been|was|is) (submitted|received|sent)|we('ve| have) received your application|application submitted|successfully (applied|submitted)|your application is on its way/i;
-const CONFIRMATION_URL_PATTERN = /confirmation|\/thanks|thank-you|submitted|success/i;
+const CONFIRMATION_URL_PATTERN =
+  /confirmation|\/thanks|thank-you|submitted|success/i;
 const VERIFICATION_PATTERN =
   /(verification|security|confirmation) code|enter the code|code (we )?sent to/i;
 const ATS_FRAME_PATTERN =
@@ -287,9 +288,8 @@ export async function submitForm(
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     await page.waitForTimeout(1000);
-    const liveScope = scope === page || page.frames().includes(scope as Frame)
-      ? scope
-      : page;
+    const liveScope =
+      scope === page || page.frames().includes(scope as Frame) ? scope : page;
     const text = `${await pageText(page)}\n${
       liveScope === page ? "" : await pageText(liveScope)
     }`;

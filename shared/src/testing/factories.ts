@@ -1,5 +1,4 @@
 import { getDefaultPromptTemplate } from "../prompt-template-definitions";
-import { EMPTY_APPLICANT_FACTS } from "../types/auto-apply";
 import type {
   ApplicationTask,
   AppSettings,
@@ -8,6 +7,7 @@ import type {
   ResumeProjectCatalogItem,
   StageEvent,
 } from "../types";
+import { EMPTY_APPLICANT_FACTS } from "../types/auto-apply";
 
 export const createJob = (overrides: Partial<Job> = {}): Job => ({
   id: "job-1",
