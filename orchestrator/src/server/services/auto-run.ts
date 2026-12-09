@@ -9,10 +9,12 @@ import { getJobOpsAppConfig } from "@server/config/app-mode";
 import { isDemoMode } from "@server/config/demo";
 import { getPrivateDataScope } from "@server/tenancy/private-scope";
 import { isAutoRunDue, localDateAndHour } from "@shared/search-reach.js";
+import type { AutoApplyRunSummary } from "@shared/types";
 import { eq } from "drizzle-orm";
 import { db, schema } from "../db/index";
 import { runPipeline } from "../pipeline/index";
 import * as settingsRepo from "../repositories/settings";
+import { runAutoApply } from "./auto-apply";
 
 const CHECK_INTERVAL_MS = 5 * 60 * 1000;
 // A run can pause (for example waiting for AI settings). Stop waiting for it
@@ -43,6 +45,7 @@ async function listWorkspaces(): Promise<Workspace[]> {
 export async function runDueAutoRuns(
   now: Date = new Date(),
   run: typeof runPipeline = runPipeline,
+  autoApply: () => Promise<AutoApplyRunSummary> = () => runAutoApply(),
 ): Promise<string[]> {
   const started: string[] = [];
   const seenScopes = new Set<string>();
@@ -98,6 +101,21 @@ export async function runDueAutoRuns(
           logger.warn("Daily automatic run did not finish", {
             username: workspace.username,
             error: result.error,
+          });
+        }
+        // Apply to what is ready, including jobs tailored on earlier days.
+        try {
+          const applied = await autoApply();
+          if (applied.stoppedBy !== "disabled") {
+            logger.info("Daily auto-apply finished", {
+              username: workspace.username,
+              ...applied,
+            });
+          }
+        } catch (error) {
+          logger.warn("Daily auto-apply failed", {
+            username: workspace.username,
+            error: error instanceof Error ? error.message : String(error),
           });
         }
       },

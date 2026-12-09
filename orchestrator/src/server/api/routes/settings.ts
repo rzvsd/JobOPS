@@ -93,6 +93,10 @@ const NON_ADMIN_SEARCH_SETTING_KEYS = new Set<keyof UpdateSettingsInput>([
   "jobspyCountryIndeed",
   "extraCountries",
   "autoRunHour",
+  "autoApplyEnabled",
+  "autoApplyDailyCap",
+  "autoApplyMinScore",
+  "applicantFacts",
   "searchCities",
   "jobspyLocation",
 ]);

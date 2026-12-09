@@ -8,6 +8,7 @@
 export * from "./types/api";
 export * from "./types/app";
 export * from "./types/apply-pack";
+export * from "./types/auto-apply";
 export * from "./types/auth-sso";
 export * from "./types/billing";
 export * from "./types/chat";

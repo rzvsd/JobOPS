@@ -2,6 +2,7 @@ import {
   TYPST_THEME_LABELS,
   TYPST_THEME_VALUES,
 } from "../generated/typst-themes";
+import type { ApplicantFacts } from "./auto-apply";
 import type {
   LocationInputMode,
   LocationMatchStrictness,
@@ -292,6 +293,10 @@ export interface AppSettings {
   extraCountries: Resolved<string[]>;
   autoRunHour: Resolved<number | null>;
   autoRunLastDate: Resolved<string>;
+  autoApplyEnabled: Resolved<boolean>;
+  autoApplyDailyCap: Resolved<number>;
+  autoApplyMinScore: Resolved<number>;
+  applicantFacts: Resolved<ApplicantFacts>;
   showSponsorInfo: Resolved<boolean>;
   renderMarkdownInJobDescriptions: Resolved<boolean>;
   autoTailorOnManualImport: Resolved<boolean>;

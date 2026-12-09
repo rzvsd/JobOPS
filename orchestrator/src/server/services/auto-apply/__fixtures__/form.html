@@ -1,0 +1,87 @@
+<!doctype html>
+<html>
+  <head><title>Logistics Analyst at Acme</title></head>
+  <body>
+    <h1>Logistics Analyst</h1>
+    <div id="cookie-banner"><button id="cookie-ok">Accept all</button></div>
+    <form id="application-form" novalidate>
+      <div><label id="first_name-label" for="first_name">First Name<span>*</span></label>
+        <input id="first_name" type="text" aria-required="true" /></div>
+      <div><label for="last_name">Last Name<span>*</span></label>
+        <input id="last_name" type="text" aria-required="true" /></div>
+      <div><label for="email">Email<span>*</span></label>
+        <input id="email" type="text" aria-required="true" /></div>
+      <div><label for="phone">Phone</label><input id="phone" type="tel" /></div>
+      <div role="group" aria-labelledby="resume-label">
+        <div id="resume-label">Resume/CV<span>*</span></div>
+        <button type="button">Attach</button>
+        <input id="resume" type="file" style="position:absolute;opacity:0;width:1px;height:1px" />
+      </div>
+      <div role="group" aria-labelledby="cover-label">
+        <div id="cover-label">Cover Letter</div>
+        <input id="cover_letter" type="file" style="position:absolute;opacity:0;width:1px;height:1px" />
+      </div>
+      <div><label for="q_linkedin">LinkedIn Profile</label><input id="q_linkedin" type="text" /></div>
+      <div>
+        <label id="q_sponsor-label" for="q_sponsor">Will you now or in the future require sponsorship?<span>*</span></label>
+        <input id="q_sponsor" role="combobox" aria-labelledby="q_sponsor-label" aria-required="true" aria-autocomplete="list" />
+        <div id="q_sponsor-list" style="display:none">
+          <div role="option">No</div><div role="option">Yes</div>
+        </div>
+      </div>
+      <div><label for="q_salary">What are your salary expectations?<span>*</span></label>
+        <input id="q_salary" type="text" required /></div>
+      <div><label for="q_why">Why do you want to work here?<span>*</span></label>
+        <textarea id="q_why" required></textarea></div>
+      <div><label for="q_country">Country of residence</label>
+        <select id="q_country"><option value="">Select...</option><option value="ro">Romania</option><option value="de">Germany</option></select></div>
+      <fieldset>
+        <legend>Are you legally authorised to work in the EU? *</legend>
+        <label><input type="radio" name="auth" value="1" /> Yes</label>
+        <label><input type="radio" name="auth" value="0" /> No</label>
+      </fieldset>
+      <div><label for="gender">Gender</label>
+        <select id="gender"><option value="">Select...</option><option>Male</option><option>Female</option><option>Decline To Self Identify</option></select></div>
+      <div><label><input type="checkbox" id="privacy" required /> I agree to the privacy policy *</label></div>
+      <div><label><input type="checkbox" id="news" /> Keep me informed about future opportunities</label></div>
+      <input type="text" name="website_hp" style="display:none" />
+      <div id="errors"></div>
+      <button type="submit">Submit application</button>
+    </form>
+    <script>
+      const combo = document.getElementById("q_sponsor");
+      const list = document.getElementById("q_sponsor-list");
+      combo.addEventListener("click", () => (list.style.display = "block"));
+      combo.addEventListener("keydown", (e) => { if (e.key === "Escape") list.style.display = "none"; });
+      list.querySelectorAll("[role=option]").forEach((o) =>
+        o.addEventListener("click", () => { combo.value = o.textContent; combo.dataset.picked = o.textContent; list.style.display = "none"; }));
+      document.getElementById("cookie-ok").addEventListener("click", (e) => e.target.parentElement.remove());
+      document.getElementById("application-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const val = (id) => document.getElementById(id).value;
+        const data = {
+          first_name: val("first_name"), last_name: val("last_name"), email: val("email"), phone: val("phone"),
+          resume: (document.getElementById("resume").files[0] || {}).name || "",
+          cover: (document.getElementById("cover_letter").files[0] || {}).name || "",
+          linkedin: val("q_linkedin"), sponsor: combo.dataset.picked || "", salary: val("q_salary"), why: val("q_why"),
+          country: val("q_country"), auth: (document.querySelector("input[name=auth]:checked") || {}).value || "",
+          gender: val("gender"), privacy: document.getElementById("privacy").checked, news: document.getElementById("news").checked,
+          honeypot: document.querySelector("[name=website_hp]").value,
+        };
+        const mode = new URLSearchParams(location.search).get("mode");
+        if (!data.first_name || !data.email || !data.resume || !data.privacy || !data.sponsor || !data.auth) {
+          document.getElementById("errors").innerHTML = '<div role="alert">Please complete all required fields</div>';
+          return;
+        }
+        fetch("/submit", { method: "POST", body: JSON.stringify(data) }).then(() => {
+          if (mode === "silent") return;
+          if (mode === "captcha") {
+            document.body.insertAdjacentHTML("beforeend", '<iframe src="/hcaptcha.com/challenge" width="400" height="500"></iframe>');
+            return;
+          }
+          document.body.innerHTML = "<h1>Thank you for applying.</h1><p>Your application has been received.</p>";
+        });
+      });
+    </script>
+  </body>
+</html>

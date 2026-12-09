@@ -1,4 +1,5 @@
 import { getDefaultPromptTemplate } from "../prompt-template-definitions";
+import { EMPTY_APPLICANT_FACTS } from "../types/auto-apply";
 import type {
   ApplicationTask,
   AppSettings,
@@ -274,6 +275,14 @@ export const createAppSettings = (
   extraCountries: { value: [], default: [], override: null },
   autoRunHour: { value: null, default: null, override: null },
   autoRunLastDate: { value: "", default: "", override: null },
+  autoApplyEnabled: { value: false, default: false, override: null },
+  autoApplyDailyCap: { value: 10, default: 10, override: null },
+  autoApplyMinScore: { value: 70, default: 70, override: null },
+  applicantFacts: {
+    value: { ...EMPTY_APPLICANT_FACTS },
+    default: { ...EMPTY_APPLICANT_FACTS },
+    override: null,
+  },
   showSponsorInfo: { value: true, default: true, override: null },
   renderMarkdownInJobDescriptions: {
     value: true,
