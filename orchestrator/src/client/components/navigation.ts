@@ -1,4 +1,5 @@
 import {
+  Bot,
   Columns3,
   Eye,
   FilePenLine,
@@ -44,6 +45,7 @@ export const NAV_LINKS: NavLink[] = [
     activePaths: ["/design-resume"],
   },
   { to: "/tracking-inbox", label: "Tracking Inbox", icon: Inbox },
+  { to: "/applications", label: "Applications", icon: Bot },
   { to: "/follow-ups", label: "Follow-ups", icon: MailCheck },
   {
     to: "/tracer-links",

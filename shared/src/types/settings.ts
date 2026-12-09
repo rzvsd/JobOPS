@@ -7,6 +7,7 @@ import type {
   LocationMatchStrictness,
   LocationSearchScope,
 } from "../location-preferences";
+import type { ApplicantFacts } from "./auto-apply";
 
 export { TYPST_THEME_LABELS, TYPST_THEME_VALUES };
 
@@ -289,6 +290,13 @@ export interface AppSettings {
   locationMatchStrictness: Resolved<LocationMatchStrictness>;
   jobspyResultsWanted: Resolved<number>;
   jobspyCountryIndeed: Resolved<string>;
+  extraCountries: Resolved<string[]>;
+  autoRunHour: Resolved<number | null>;
+  autoRunLastDate: Resolved<string>;
+  autoApplyEnabled: Resolved<boolean>;
+  autoApplyDailyCap: Resolved<number>;
+  autoApplyMinScore: Resolved<number>;
+  applicantFacts: Resolved<ApplicantFacts>;
   showSponsorInfo: Resolved<boolean>;
   renderMarkdownInJobDescriptions: Resolved<boolean>;
   autoTailorOnManualImport: Resolved<boolean>;

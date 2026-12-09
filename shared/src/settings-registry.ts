@@ -1,10 +1,18 @@
 import { z } from "zod";
+import { normalizeApplicantFacts } from "./auto-apply";
 import {
   LOCATION_INPUT_MODE_VALUES,
   LOCATION_MATCH_STRICTNESS_VALUES,
   LOCATION_SEARCH_SCOPE_VALUES,
 } from "./location-preferences";
 import { getDefaultPromptTemplate } from "./prompt-template-definitions";
+import {
+  type ApplicantFacts,
+  AUTO_APPLY_DEFAULT_DAILY_CAP,
+  AUTO_APPLY_DEFAULT_MIN_SCORE,
+  AUTO_APPLY_MAX_DAILY_CAP,
+  EMPTY_APPLICANT_FACTS,
+} from "./types/auto-apply";
 import {
   CHAT_STYLE_LANGUAGE_MODE_VALUES,
   CHAT_STYLE_MANUAL_LANGUAGE_VALUES,
@@ -336,6 +344,22 @@ export const resumeProjectsSchema = z.object({
   maxProjects: z.number().int().min(0).max(100),
   lockedProjectIds: z.array(z.string().trim().min(1)).max(200),
   aiSelectableProjectIds: z.array(z.string().trim().min(1)).max(200),
+});
+
+const applicantFactsSchema = z.object({
+  phone: z.string().max(300),
+  city: z.string().max(300),
+  country: z.string().max(300),
+  linkedinUrl: z.string().max(300),
+  websiteUrl: z.string().max(300),
+  salaryExpectation: z.string().max(300),
+  noticePeriod: z.string().max(300),
+  workAuthorization: z.string().max(300),
+  needsSponsorship: z.string().max(300),
+  willingToRelocate: z.string().max(300),
+  yearsOfExperience: z.string().max(300),
+  languages: z.string().max(300),
+  otherFacts: z.string().max(3000),
 });
 
 export const settingsRegistry = {
@@ -711,6 +735,72 @@ export const settingsRegistry = {
       ),
     parse: parseIntOrNull,
     serialize: serializeNullableNumber,
+  },
+  extraCountries: {
+    kind: "typed" as const,
+    schema: z.array(z.string().trim().min(1).max(100)).max(40),
+    default: (): string[] => [],
+    parse: parseJsonArrayOrNull,
+    serialize: serializeNullableJsonArray,
+  },
+  autoRunHour: {
+    kind: "typed" as const,
+    schema: z.number().int().min(0).max(23).nullable(),
+    default: (): number | null => null,
+    parse: (raw: string | undefined): number | null => {
+      const parsed = raw ? parseInt(raw, 10) : NaN;
+      if (Number.isNaN(parsed)) return null;
+      return Math.min(23, Math.max(0, parsed));
+    },
+    serialize: serializeNullableNumber,
+  },
+  autoRunLastDate: {
+    kind: "typed" as const,
+    schema: z.string().trim().max(20),
+    default: (): string => "",
+    parse: parseNonEmptyStringOrNull,
+    serialize: (value: string | null | undefined): string | null =>
+      value ?? null,
+  },
+  autoApplyEnabled: {
+    kind: "typed" as const,
+    schema: z.boolean(),
+    default: (): boolean => false,
+    parse: parseBitBoolOrNull,
+    serialize: serializeBitBool,
+  },
+  autoApplyDailyCap: {
+    kind: "typed" as const,
+    schema: z.number().int().min(1).max(AUTO_APPLY_MAX_DAILY_CAP),
+    default: (): number => AUTO_APPLY_DEFAULT_DAILY_CAP,
+    parse: (raw: string | undefined): number | null => {
+      const parsed = parseIntOrNull(raw);
+      if (parsed === null) return null;
+      return Math.min(AUTO_APPLY_MAX_DAILY_CAP, Math.max(1, parsed));
+    },
+    serialize: serializeNullableNumber,
+  },
+  autoApplyMinScore: {
+    kind: "typed" as const,
+    schema: z.number().int().min(0).max(100),
+    default: (): number => AUTO_APPLY_DEFAULT_MIN_SCORE,
+    parse: (raw: string | undefined): number | null => {
+      const parsed = parseIntOrNull(raw);
+      if (parsed === null) return null;
+      return Math.min(100, Math.max(0, parsed));
+    },
+    serialize: serializeNullableNumber,
+  },
+  applicantFacts: {
+    kind: "typed" as const,
+    schema: applicantFactsSchema,
+    default: (): ApplicantFacts => ({ ...EMPTY_APPLICANT_FACTS }),
+    parse: (raw: string | undefined): ApplicantFacts | null => {
+      const parsed = parseJsonObjectOrNull<unknown>(raw);
+      return parsed ? normalizeApplicantFacts(parsed) : null;
+    },
+    serialize: (value: ApplicantFacts | null | undefined): string | null =>
+      value ? JSON.stringify(normalizeApplicantFacts(value)) : null,
   },
   jobspyCountryIndeed: {
     kind: "typed" as const,

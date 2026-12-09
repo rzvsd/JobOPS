@@ -18,6 +18,7 @@ import {
   toRxResumeValidationPayload,
   validateAndMaybePersistRxResumeMode,
 } from "@client/lib/rxresume-config";
+import { AutoApplySection } from "@client/pages/settings/components/AutoApplySection";
 import { BackupSettingsSection } from "@client/pages/settings/components/BackupSettingsSection";
 import { BillingSettingsSection } from "@client/pages/settings/components/BillingSettingsSection";
 import { ChatSettingsSection } from "@client/pages/settings/components/ChatSettingsSection";
@@ -28,6 +29,7 @@ import { ModelSettingsSection } from "@client/pages/settings/components/ModelSet
 import { PromptTemplatesSection } from "@client/pages/settings/components/PromptTemplatesSection";
 import { ReactiveResumeSection } from "@client/pages/settings/components/ReactiveResumeSection";
 import { ScoringSettingsSection } from "@client/pages/settings/components/ScoringSettingsSection";
+import { SearchReachSection } from "@client/pages/settings/components/SearchReachSection";
 import { TracerLinksSettingsSection } from "@client/pages/settings/components/TracerLinksSettingsSection";
 import { WebhooksSection } from "@client/pages/settings/components/WebhooksSection";
 import {
@@ -140,9 +142,12 @@ type SettingsSectionId =
   | "environment"
   | "display"
   | "backup"
-  | "danger-zone";
+  | "danger-zone"
+  | "search-reach"
+  | "auto-apply";
 
 type SettingsGroupId =
+  | "search"
   | "account"
   | "ai"
   | "scoring"
@@ -175,6 +180,44 @@ const SETTINGS_NAV_GROUPS: SettingsNavGroup[] = [
         label: "Plan & Billing",
         description: "Your hosted plan, included AI, and Stripe subscription.",
         searchTerms: ["plan", "billing", "subscription", "stripe", "pro"],
+      },
+    ],
+  },
+  {
+    id: "search",
+    label: "Search",
+    items: [
+      {
+        id: "search-reach",
+        label: "Countries & daily run",
+        description:
+          "Extra countries searched on every run, and the daily automatic run.",
+        searchTerms: [
+          "countries",
+          "country",
+          "europe",
+          "remote",
+          "worldwide",
+          "schedule",
+          "daily",
+          "automatic",
+        ],
+      },
+      {
+        id: "auto-apply",
+        label: "Auto-apply",
+        description:
+          "Let the bot submit applications, set its daily cap, and fill in your facts.",
+        searchTerms: [
+          "apply",
+          "automatic",
+          "bot",
+          "submit",
+          "facts",
+          "salary",
+          "notice",
+          "cap",
+        ],
       },
     ],
   },
@@ -372,6 +415,8 @@ const SECTION_FIELD_MAP: Record<
   ],
   backup: ["backupEnabled", "backupHour", "backupMaxCount"],
   "danger-zone": [],
+  "search-reach": [],
+  "auto-apply": [],
 };
 
 function matchesSettingsSearch(
@@ -1642,6 +1687,12 @@ export const SettingsPage: React.FC = () => {
 
   let activeSectionContent: React.ReactNode;
   switch (activeSection) {
+    case "search-reach":
+      activeSectionContent = <SearchReachSection settings={settings} />;
+      break;
+    case "auto-apply":
+      activeSectionContent = <AutoApplySection settings={settings} />;
+      break;
     case "billing":
       activeSectionContent = (
         <BillingSettingsSection
@@ -1832,7 +1883,9 @@ export const SettingsPage: React.FC = () => {
                 : null
             }
             actions={
-              activeSection === "billing" ? null : (
+              activeSection === "billing" ||
+              activeSection === "search-reach" ||
+              activeSection === "auto-apply" ? null : (
                 <>
                   {activeSectionIsDirty ? (
                     <Button

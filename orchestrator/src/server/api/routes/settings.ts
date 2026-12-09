@@ -91,6 +91,12 @@ const NON_ADMIN_SEARCH_SETTING_KEYS = new Set<keyof UpdateSettingsInput>([
   "seekMaxJobsPerTerm",
   "naukriMaxJobsPerTerm",
   "jobspyCountryIndeed",
+  "extraCountries",
+  "autoRunHour",
+  "autoApplyEnabled",
+  "autoApplyDailyCap",
+  "autoApplyMinScore",
+  "applicantFacts",
   "searchCities",
   "jobspyLocation",
 ]);

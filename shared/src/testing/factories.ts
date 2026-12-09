@@ -7,6 +7,7 @@ import type {
   ResumeProjectCatalogItem,
   StageEvent,
 } from "../types";
+import { EMPTY_APPLICANT_FACTS } from "../types/auto-apply";
 
 export const createJob = (overrides: Partial<Job> = {}): Job => ({
   id: "job-1",
@@ -269,6 +270,17 @@ export const createAppSettings = (
   jobspyCountryIndeed: {
     value: "",
     default: "",
+    override: null,
+  },
+  extraCountries: { value: [], default: [], override: null },
+  autoRunHour: { value: null, default: null, override: null },
+  autoRunLastDate: { value: "", default: "", override: null },
+  autoApplyEnabled: { value: false, default: false, override: null },
+  autoApplyDailyCap: { value: 10, default: 10, override: null },
+  autoApplyMinScore: { value: 70, default: 70, override: null },
+  applicantFacts: {
+    value: { ...EMPTY_APPLICANT_FACTS },
+    default: { ...EMPTY_APPLICANT_FACTS },
     override: null,
   },
   showSponsorInfo: { value: true, default: true, override: null },
