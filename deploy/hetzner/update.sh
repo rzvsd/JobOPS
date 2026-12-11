@@ -37,7 +37,10 @@ UNIT
 fi
 
 before=$(docker image inspect --format '{{.Id}}' "${JOBOPS_IMAGE}" 2>/dev/null || true)
-if ! docker compose pull --quiet job-ops; then
+# Pull the image directly: `docker compose pull` honours the override's
+# `pull_policy: missing` and skips an image that is already present, so the
+# server never saw new builds.
+if ! docker pull --quiet "${JOBOPS_IMAGE}" >/dev/null; then
   echo "[jobops] image ${JOBOPS_IMAGE} not available yet (GitHub may still be building it)"
   exit 0
 fi
