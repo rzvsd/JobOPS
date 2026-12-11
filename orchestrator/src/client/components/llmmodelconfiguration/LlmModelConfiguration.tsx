@@ -1,4 +1,5 @@
 import * as api from "@client/api";
+import { ClaudeCliAuthPanel } from "@client/components/ClaudeCliAuthPanel";
 import { ClaudeCliSetupHint } from "@client/components/ClaudeCliSetupHint";
 import { CodexAuthPanel } from "@client/components/CodexAuthPanel";
 import { GeminiCliSetupHint } from "@client/components/GeminiCliSetupHint";
@@ -343,6 +344,9 @@ export function LlmModelConfiguration({
               />
             ) : null}
             {isGeminiCliProvider ? <GeminiCliSetupHint /> : null}
+            {isClaudeCliProvider ? (
+              <ClaudeCliAuthPanel isBusy={disabled} />
+            ) : null}
             {isClaudeCliProvider ? <ClaudeCliSetupHint /> : null}
             {showBaseUrl ? (
               <SettingsInput

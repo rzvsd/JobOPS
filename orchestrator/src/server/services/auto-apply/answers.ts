@@ -40,11 +40,22 @@ export function buildApplicant(
     firstName: parts[0] ?? "",
     lastName: parts.slice(1).join(" "),
     email: (profile?.basics?.email ?? "").trim(),
+    // Blank facts fall back to what the CV already states, never to a guess.
     facts: {
       ...facts,
       phone: facts.phone || (profile?.basics?.phone ?? "").trim(),
+      city: facts.city || (profile?.basics?.location?.city ?? "").trim(),
+      linkedinUrl: facts.linkedinUrl || linkedinFromProfile(profile),
     },
   };
+}
+
+function linkedinFromProfile(profile: ResumeProfile | null): string {
+  for (const entry of profile?.basics?.profiles ?? []) {
+    const url = (entry.url ?? "").trim();
+    if (/^https?:\/\/([a-z]+\.)?linkedin\.com\//i.test(url)) return url;
+  }
+  return "";
 }
 
 const CONSENT_PATTERN =
