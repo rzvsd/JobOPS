@@ -89,7 +89,10 @@ export const ClaudeCliAuthPanel: React.FC<ClaudeCliAuthPanelProps> = ({
       "Could not send the code.",
     );
 
-  if (status.loggedIn) {
+  const waiting =
+    status.flow.status === "waiting_for_code" && Boolean(status.flow.loginUrl);
+
+  if (status.loggedIn && !waiting) {
     return (
       <div className="space-y-3 rounded-md border border-border bg-card p-3">
         <div className="flex items-center justify-between gap-2">
@@ -119,9 +122,6 @@ export const ClaudeCliAuthPanel: React.FC<ClaudeCliAuthPanelProps> = ({
       </div>
     );
   }
-
-  const waiting =
-    status.flow.status === "waiting_for_code" && Boolean(status.flow.loginUrl);
 
   return (
     <div className="space-y-3 rounded-md border border-border bg-card p-3">

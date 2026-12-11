@@ -53,6 +53,13 @@ function bin(): string {
   return process.env.CLAUDE_CLI_BIN?.trim() || "claude";
 }
 
+// npm installs `claude` as a .cmd shim on Windows, which needs a shell.
+function viaWindowsShell(command: string): boolean {
+  if (process.platform !== "win32") return false;
+  const lower = command.trim().toLowerCase();
+  return lower.endsWith(".cmd") || lower.endsWith(".bat");
+}
+
 function stripAnsi(value: string): string {
   // biome-ignore lint/suspicious/noControlCharactersInRegex: ANSI escapes
   return value.replace(/\u001B\[[0-9;?]*[ -/]*[@-~]/g, "");
@@ -102,6 +109,7 @@ export async function startClaudeLogin(
     stdio: ["pipe", "pipe", "pipe"],
     env: { ...process.env, NO_COLOR: "1", BROWSER: "none" },
     windowsHide: true,
+    shell: viaWindowsShell(bin()),
   }) as ChildProcessWithoutNullStreams;
 
   let resolveExited: () => void = () => undefined;
@@ -240,6 +248,7 @@ export async function getClaudeCliAuthState(
         stdio: ["ignore", "pipe", "pipe"],
         env: { ...process.env, NO_COLOR: "1" },
         windowsHide: true,
+        shell: viaWindowsShell(bin()),
       });
       const timer = setTimeout(() => {
         proc.kill("SIGTERM");

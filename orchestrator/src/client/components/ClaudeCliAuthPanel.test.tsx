@@ -85,6 +85,26 @@ describe("ClaudeCliAuthPanel", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows the new link when signing in again", async () => {
+    const authApi = {
+      getStatus: vi.fn().mockResolvedValue(signedIn),
+      start: vi.fn().mockResolvedValue({ ...waiting, loggedIn: true }),
+      submitCode: vi.fn(),
+    };
+    render(<ClaudeCliAuthPanel authApi={authApi} isBusy={false} />);
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Sign in again" }),
+    );
+
+    expect(
+      await screen.findByRole("link", { name: /Open Claude sign-in page/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByLabelText("Code from the Claude page"),
+    ).toBeInTheDocument();
+  });
+
   it("stays hidden when the server does not offer it", async () => {
     const authApi = {
       getStatus: vi.fn().mockRejectedValue(new Error("Forbidden")),
