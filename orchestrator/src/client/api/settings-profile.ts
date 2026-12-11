@@ -314,3 +314,42 @@ export async function getRxResumeProjects(
   );
   return data.projects;
 }
+
+export type ClaudeCliAuthStatusResponse = {
+  loggedIn: boolean;
+  authMethod: string | null;
+  loginExpiresAt: string | null;
+  flow: {
+    status: "idle" | "waiting_for_code" | "verifying" | "completed" | "failed";
+    loginUrl: string | null;
+    message: string | null;
+    startedAt: string | null;
+  };
+};
+
+export async function getClaudeCliAuthStatus(): Promise<ClaudeCliAuthStatusResponse> {
+  return fetchApi<ClaudeCliAuthStatusResponse>("/claude-cli-auth");
+}
+
+export async function startClaudeCliAuth(): Promise<ClaudeCliAuthStatusResponse> {
+  return fetchApi<ClaudeCliAuthStatusResponse>("/claude-cli-auth/start", {
+    method: "POST",
+    body: JSON.stringify({}),
+  });
+}
+
+export async function submitClaudeCliAuthCode(
+  code: string,
+): Promise<ClaudeCliAuthStatusResponse> {
+  return fetchApi<ClaudeCliAuthStatusResponse>("/claude-cli-auth/code", {
+    method: "POST",
+    body: JSON.stringify({ code }),
+  });
+}
+
+export async function cancelClaudeCliAuth(): Promise<ClaudeCliAuthStatusResponse> {
+  return fetchApi<ClaudeCliAuthStatusResponse>("/claude-cli-auth/cancel", {
+    method: "POST",
+    body: JSON.stringify({}),
+  });
+}
