@@ -15,6 +15,27 @@ if [ "$(git rev-parse HEAD)" != "$(git rev-parse "origin/${BRANCH}")" ]; then
   install -m 0755 deploy/hetzner/update.sh /usr/local/bin/jobops-update
 fi
 
+# Older installs used a timer counted from the last run, which stops for good
+# after a systemd reload (it stalled on 2026-12-08). A wall-clock schedule
+# cannot stall, so switch to it once.
+TIMER=/etc/systemd/system/jobops-update.timer
+if [ -f "${TIMER}" ] && ! grep -q '^OnCalendar=' "${TIMER}"; then
+  cat > "${TIMER}" <<'UNIT'
+[Unit]
+Description=Check for JobOps updates every 5 minutes
+
+[Timer]
+OnCalendar=*:0/5
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+UNIT
+  systemctl daemon-reload
+  systemctl restart jobops-update.timer
+  echo "[jobops] update timer switched to a fixed 5-minute schedule"
+fi
+
 before=$(docker image inspect --format '{{.Id}}' "${JOBOPS_IMAGE}" 2>/dev/null || true)
 if ! docker compose pull --quiet job-ops; then
   echo "[jobops] image ${JOBOPS_IMAGE} not available yet (GitHub may still be building it)"
