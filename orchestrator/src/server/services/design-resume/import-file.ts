@@ -23,6 +23,10 @@ import {
   getResumeSchemaValidationMessage,
   safeParseV5ResumeData,
 } from "@server/services/rxresume/schema";
+import {
+  customSectionSchema,
+  sectionTypeSchema,
+} from "@server/services/rxresume/schema/v5";
 import { DOCX_MIME } from "@shared/job-document-classification.js";
 import { mapGlmProviderAlias } from "@shared/settings-registry";
 import type { DesignResumeDocument, DesignResumeJson } from "@shared/types";
@@ -1012,8 +1016,107 @@ function filterRequiredItems(items: unknown, requiredField: string): unknown[] {
   );
 }
 
+// AI models often label extra CV sections with their own names ("custom",
+// "core-competencies", "tools"). Map those onto a known section type, guess
+// from the items when the label is unknown, and drop a section only when it
+// still does not fit, so one odd section cannot fail the whole import.
+const CUSTOM_SECTION_TYPE_ALIASES: Record<string, string> = {
+  custom: "summary",
+  text: "summary",
+  other: "summary",
+  about: "summary",
+  profile: "summary",
+  competencies: "skills",
+  "core-competencies": "skills",
+  "key-skills": "skills",
+  "technical-skills": "skills",
+  tools: "skills",
+  technologies: "skills",
+  expertise: "skills",
+  courses: "certifications",
+  training: "certifications",
+  certificates: "certifications",
+  licenses: "certifications",
+  achievements: "awards",
+  honors: "awards",
+  language: "languages",
+  hobbies: "interests",
+  work: "experience",
+  employment: "experience",
+  volunteering: "volunteer",
+};
+
+function inferCustomSectionType(items: unknown[]): string | null {
+  const first = asRecord(items[0]);
+  if (!first) return null;
+  if ("company" in first) return "experience";
+  if ("school" in first) return "education";
+  if ("language" in first) return "languages";
+  if ("issuer" in first) return "certifications";
+  if ("organization" in first) return "volunteer";
+  if ("awarder" in first) return "awards";
+  if ("keywords" in first || "proficiency" in first) return "skills";
+  if ("content" in first) return "summary";
+  return null;
+}
+
+function repairCustomSections(input: unknown): {
+  sections: unknown[];
+  droppedIds: Set<string>;
+} {
+  const droppedIds = new Set<string>();
+  const sections: unknown[] = [];
+  for (const entry of asArray(input)) {
+    const section = asRecord(entry);
+    if (!section) continue;
+    const rawType = trimText(section.type)
+      .toLowerCase()
+      .replace(/[\s_]+/g, "-");
+    const items = asArray(section.items);
+    const type = sectionTypeSchema.safeParse(rawType).success
+      ? rawType
+      : (CUSTOM_SECTION_TYPE_ALIASES[rawType] ?? inferCustomSectionType(items));
+    const parsed = customSectionSchema.safeParse({ ...section, type });
+    if (parsed.success) {
+      sections.push(parsed.data);
+      continue;
+    }
+    const id = trimText(section.id);
+    if (id) droppedIds.add(id);
+    logger.warn("Resume import dropped a custom section that did not fit", {
+      sectionType: rawType || null,
+      issue: getResumeSchemaValidationMessage(parsed.error),
+    });
+  }
+  return { sections, droppedIds };
+}
+
+function removeLayoutIds(value: unknown, ids: Set<string>): unknown {
+  if (Array.isArray(value)) {
+    return value
+      .filter((entry) => !(typeof entry === "string" && ids.has(entry)))
+      .map((entry) => removeLayoutIds(entry, ids));
+  }
+  const record = asRecord(value);
+  if (!record) return value;
+  return Object.fromEntries(
+    Object.entries(record).map(([key, entry]) => [
+      key,
+      removeLayoutIds(entry, ids),
+    ]),
+  );
+}
+
 function sanitizeNormalizedResume(input: unknown): DesignResumeJson {
   const normalized = normalizeReactiveResumeV5Document(input) as RecordLike;
+  const repaired = repairCustomSections(normalized.customSections);
+  normalized.customSections = repaired.sections;
+  if (repaired.droppedIds.size > 0) {
+    normalized.metadata = removeLayoutIds(
+      normalized.metadata,
+      repaired.droppedIds,
+    );
+  }
   const sections = asRecord(normalized.sections) ?? {};
 
   normalized.sections = {

@@ -77,4 +77,63 @@ describe("importDesignResumeFromFile (claude_cli)", () => {
     expect(callJsonMock).toHaveBeenCalledOnce();
     expect(vi.mocked(pdfParse)).toHaveBeenCalledOnce();
   });
+
+  it("keeps odd custom sections instead of failing the import", async () => {
+    const doc = buildDefaultReactiveResumeDocument() as Record<string, unknown>;
+    doc.customSections = [
+      {
+        id: "competencies",
+        type: "core competencies",
+        title: "Core Competencies",
+        columns: 1,
+        hidden: false,
+        items: [
+          {
+            id: "c1",
+            hidden: false,
+            icon: "",
+            name: "SAP MM",
+            proficiency: "",
+            level: 0,
+            keywords: [],
+          },
+        ],
+      },
+      {
+        id: "extra",
+        type: "custom",
+        title: "Additional",
+        columns: 1,
+        hidden: false,
+        items: [
+          { id: "x1", hidden: false, content: "<p>Driving licence B</p>" },
+        ],
+      },
+      {
+        id: "junk",
+        type: "mystery",
+        title: "Junk",
+        columns: 1,
+        hidden: false,
+        items: [{ id: "j1", foo: "bar" }],
+      },
+    ];
+    callJsonMock.mockResolvedValue({ text: JSON.stringify(doc) });
+
+    const result = await importDesignResumeFromFile({
+      fileName: "resume.pdf",
+      mediaType: "application/pdf",
+      dataBase64: Buffer.from("%PDF-1.4 fake").toString("base64"),
+    });
+
+    const sections = result.resumeJson.customSections as Array<{
+      id: string;
+      type: string;
+    }>;
+    expect(sections.map((section) => [section.id, section.type])).toEqual([
+      ["competencies", "skills"],
+      ["extra", "summary"],
+    ]);
+    expect(JSON.stringify(result.resumeJson.metadata)).not.toContain('"junk"');
+  });
 });
