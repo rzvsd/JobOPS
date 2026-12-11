@@ -19,9 +19,9 @@ type ClaudeCliAuthPanelProps = {
 };
 
 const defaultAuthApi: ClaudeCliAuthApi = {
-  getStatus: api.getClaudeCliAuthStatus,
-  start: api.startClaudeCliAuth,
-  submitCode: api.submitClaudeCliAuthCode,
+  getStatus: () => api.getClaudeCliAuthStatus(),
+  start: () => api.startClaudeCliAuth(),
+  submitCode: (code) => api.submitClaudeCliAuthCode(code),
 };
 
 function errorMessage(error: unknown, fallback: string): string {
