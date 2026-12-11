@@ -97,8 +97,7 @@ cat > /etc/systemd/system/jobops-update.timer <<'UNIT'
 Description=Check for JobOps updates every 5 minutes
 
 [Timer]
-OnBootSec=2min
-OnUnitActiveSec=5min
+OnCalendar=*:0/5
 Persistent=true
 
 [Install]
@@ -106,7 +105,8 @@ WantedBy=timers.target
 UNIT
 
 systemctl daemon-reload
-systemctl enable --now jobops-update.timer
+systemctl enable jobops-update.timer
+systemctl restart jobops-update.timer
 
 log "Removing leftovers from earlier server-side builds"
 docker builder prune -af >/dev/null 2>&1 || true
