@@ -28,6 +28,7 @@ Filling the same form fields for every job is the slowest part of a job search. 
 ### What it does and does not do
 
 - Applies only on the company's form at Greenhouse, Lever, Ashby and Workable. It never uses LinkedIn Easy Apply.
+- When a job only has a job-board or careers-page link, it reads that page to find the company's form behind it (an Apply link, a redirect or an embedded Greenhouse board) and applies there. It does this only when the page leads to exactly one form, and it never reads LinkedIn, Indeed or Glassdoor pages.
 - Uploads the CV tailored for that job and, where the form has a place for it, a cover letter.
 - Never guesses. A required question that your facts and resume do not answer sends the job to "Needs you", naming the question. Add the fact and the next jobs with that question go through.
 - Never solves a CAPTCHA, creates an account, logs in or enters an email verification code. Those jobs go to "Needs you".
@@ -43,7 +44,7 @@ The bot's browser sends the company's application site what the form asks for: y
 
 ### Everything lands in "Needs you"
 
-Many company forms show a CAPTCHA, and jobs found on LinkedIn or Indeed often have no direct link to the company's form. Both are listed for you with the reason.
+Many company forms show a CAPTCHA, and jobs whose only link is LinkedIn or Indeed have no link the bot may follow to the company's form. Both are listed for you with the reason.
 
 ### "The form asks something your facts sheet does not cover"
 

@@ -1,7 +1,8 @@
 /**
  * Auto-apply: after jobs are scored and their CVs tailored, the bot submits
  * the company's own application form where it can (Greenhouse, Lever, Ashby,
- * Workable). Every attempt is saved as an "Auto-apply" note on the job, which
+ * Workable). A job that only has a board link is followed to the company's
+ * form first (see resolve-target). Every attempt is saved as an "Auto-apply" note on the job, which
  * is what the "Applied by bot" and "Needs you" lists read.
  *
  * Guard rails: off until switched on, a daily cap, a minimum match score,
@@ -45,11 +46,18 @@ import {
 import { attemptApplication } from "./attempt";
 import { launchAutoApplyBrowser } from "./browser";
 import type { ScannedField } from "./form-scan";
+import {
+  type PageFetcher,
+  pagesToRead,
+  resolveAtsTargetFromPages,
+} from "./resolve-target";
 
 const { jobNotes } = schema;
 
 /** Upper bound of browser attempts in one run, whatever the cap. */
 const MAX_ATTEMPTS_PER_RUN = 30;
+/** Upper bound of listing pages read in one run to find company forms. */
+const MAX_LOOKUPS_PER_RUN = 60;
 const running = new Set<string>();
 
 export function getAutoApplyScreenshotPath(jobId: string): string {
@@ -243,6 +251,8 @@ async function askLlmForJob(
 type Dependencies = {
   launchBrowser?: () => Promise<Browser>;
   attempt?: typeof attemptApplication;
+  /** Reads a listing page to find the company's form behind it. */
+  fetchPage?: PageFetcher;
   now?: () => Date;
 };
 
@@ -250,15 +260,27 @@ async function applyToOneJob(args: {
   job: Job;
   browser: () => Promise<Browser>;
   attempt: typeof attemptApplication;
+  fetchPage?: PageFetcher;
   dryRun: boolean;
   now: Date;
 }): Promise<AutoApplyRecord> {
   const { job } = args;
-  const target = detectAtsTargetForJob(job);
+  let target = detectAtsTargetForJob(job);
+  if (!target) {
+    target = await resolveAtsTargetFromPages(job, args.fetchPage);
+    if (target) {
+      // Remember the form so the lists and "open form" lead straight to it.
+      await jobsRepo.updateJob(job.id, { applicationLink: target.applyUrl });
+      logger.info("Auto-apply found the company form behind a listing", {
+        jobId: job.id,
+        ats: target.kind,
+      });
+    }
+  }
   const base = {
     jobId: job.id,
     ats: target?.kind ?? null,
-    applicationUrl: applicationUrlOf(job),
+    applicationUrl: target?.applyUrl ?? applicationUrlOf(job),
     attemptedAt: args.now.toISOString(),
   };
   const manual = (
@@ -278,7 +300,7 @@ async function applyToOneJob(args: {
       "unsupported_site",
       /linkedin\.com/i.test(base.applicationUrl)
         ? "LinkedIn job: the bot never applies through LinkedIn."
-        : "This site's application form is not one the bot can fill (it handles Greenhouse, Lever, Ashby and Workable).",
+        : "This job does not lead to an application form the bot can fill (it handles Greenhouse, Lever, Ashby and Workable).",
     );
   }
   const resumePath = getPdfPath(job.id);
@@ -372,6 +394,7 @@ export async function runAutoApply(
       .sort((a, b) => (b.suitabilityScore ?? 0) - (a.suitabilityScore ?? 0));
 
     let browserAttempts = 0;
+    let lookups = 0;
     for (const job of candidates) {
       if (sentToday >= cap) {
         summary.stoppedBy = "cap";
@@ -397,15 +420,23 @@ export async function runAutoApply(
           attemptedAt: now().toISOString(),
         };
       } else {
-        if (detectAtsTargetForJob(job)) browserAttempts += 1;
+        if (detectAtsTargetForJob(job)) {
+          browserAttempts += 1;
+        } else if (pagesToRead(job).length > 0) {
+          // Out of page reads for this run: leave the job for the next one.
+          if (lookups >= MAX_LOOKUPS_PER_RUN) continue;
+          lookups += 1;
+        }
         try {
           record = await applyToOneJob({
             job,
             browser: getBrowser,
             attempt,
+            fetchPage: dependencies.fetchPage,
             dryRun: false,
             now: now(),
           });
+          if (record.ats && !detectAtsTargetForJob(job)) browserAttempts += 1;
         } catch (error) {
           const message =
             error instanceof Error ? error.message : String(error);
@@ -481,6 +512,7 @@ export async function testAutoApply(
         return browser;
       },
       attempt: dependencies.attempt ?? attemptApplication,
+      fetchPage: dependencies.fetchPage,
       dryRun: true,
       now: (dependencies.now ?? (() => new Date()))(),
     });
