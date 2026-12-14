@@ -133,6 +133,37 @@ describe.sequential("auto-apply service", () => {
     expect(overview.needsYou[0].record?.reason).toContain("LinkedIn");
   });
 
+  it("follows a board listing to the company form and applies there", async () => {
+    const lever =
+      "https://jobs.lever.co/acme/0a1b2c3d-1111-2222-3333-444455556666";
+    const listed = await readyJob(1, 90, "https://board.example/job/1");
+    const deadEnd = await readyJob(2, 80, "https://board.example/job/2", {
+      title: "Other role",
+    });
+    const fetchPage = vi.fn(async (url: string) =>
+      url.endsWith("/1") ? `<a href="${lever}">Apply</a>` : "<p>No link</p>",
+    );
+    const attempt = vi.fn(async (_input: AttemptInput) => submitted);
+    const summary = await autoApply.runAutoApply({
+      ...deps(attempt),
+      fetchPage,
+    });
+    expect(summary).toMatchObject({ submitted: 1, needsManual: 1 });
+    expect(attempt).toHaveBeenCalledTimes(1);
+    expect(attempt.mock.calls[0][0].target).toEqual({
+      kind: "lever",
+      applyUrl: `${lever}/apply`,
+    });
+    expect((await jobsRepo.getJobById(listed.id))?.applicationLink).toBe(
+      `${lever}/apply`,
+    );
+    const overview = await autoApply.getAutoApplyOverview();
+    expect(
+      overview.needsYou.find((item) => item.jobId === deadEnd.id)?.record
+        ?.reasonCode,
+    ).toBe("unsupported_site");
+  });
+
   it("tries each job once and never the same role twice", async () => {
     const first = await readyJob(1, 90);
     const duplicate = await readyJob(

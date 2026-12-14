@@ -90,6 +90,11 @@ function buildFetchFailureMessage(status: number): string {
 export async function fetchManualJobPage(
   inputUrl: string,
   signal: AbortSignal,
+  /**
+   * Called with every address about to be requested, redirects included.
+   * Throw to refuse it; the last call names the page that was read.
+   */
+  onDestination?: (url: URL) => void,
 ) {
   // A proxy can resolve the destination independently of our socket lookup.
   if (getGlobalDispatcher().constructor.name === "EnvHttpProxyAgent") {
@@ -128,6 +133,7 @@ export async function fetchManualJobPage(
     let url = new URL(inputUrl);
     for (let redirects = 0; ; redirects++) {
       checkDestination(url);
+      onDestination?.(url);
       const response = await fetch(url, {
         dispatcher,
         redirect: "manual",
