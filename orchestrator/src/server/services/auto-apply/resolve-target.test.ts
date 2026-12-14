@@ -80,6 +80,13 @@ describe("findAtsTargetInHtml", () => {
     expect(
       findAtsTargetInHtml(html, "https://acme.example/careers"),
     ).toBeNull();
+    // Another job's form linked on the same page makes it ambiguous.
+    expect(
+      findAtsTargetInHtml(
+        `${html}<a href="https://boards.greenhouse.io/acme/jobs/9999">Related</a>`,
+        "https://acme.example/careers?gh_jid=4567",
+      ),
+    ).toBeNull();
   });
 
   it("returns null for pages with no supported form", () => {
@@ -108,6 +115,59 @@ describe("resolveAtsTargetFromPages", () => {
     );
     expect(target?.kind).toBe("lever");
     expect(fetchPage).toHaveBeenCalledTimes(2);
+  });
+
+  it("uses the address a listing redirects to", async () => {
+    const job = {
+      applicationLink: null,
+      jobUrlDirect: null,
+      jobUrl: "https://board.example/out/1",
+    };
+    const redirectTo =
+      (final: string, html: string) =>
+      async (
+        url: string,
+        _signal: AbortSignal,
+        onDestination?: (url: URL) => void,
+      ) => {
+        onDestination?.(new URL(url));
+        onDestination?.(new URL(final));
+        return html;
+      };
+    expect(
+      await resolveAtsTargetFromPages(job, redirectTo(LEVER, "<p>Form</p>")),
+    ).toEqual({ kind: "lever", applyUrl: `${LEVER}/apply` });
+    expect(
+      (
+        await resolveAtsTargetFromPages(
+          job,
+          redirectTo(
+            "https://acme.example/careers?gh_jid=4567",
+            '<script src="https://boards.greenhouse.io/embed/job_board/js?for=acme"></script>',
+          ),
+        )
+      )?.applyUrl,
+    ).toBe("https://boards.greenhouse.io/embed/job_app?for=acme&token=4567");
+  });
+
+  it("refuses a listing that redirects to a board it never reads", async () => {
+    const requested: string[] = [];
+    const target = await resolveAtsTargetFromPages(
+      {
+        applicationLink: null,
+        jobUrlDirect: null,
+        jobUrl: "https://board.example/out/1",
+      },
+      async (url, _signal, onDestination) => {
+        for (const hop of [url, "https://www.linkedin.com/jobs/view/1"]) {
+          onDestination?.(new URL(hop));
+          requested.push(hop);
+        }
+        return `<a href="${LEVER}">Apply</a>`;
+      },
+    );
+    expect(target).toBeNull();
+    expect(requested).toEqual(["https://board.example/out/1"]);
   });
 
   it("reads nothing for a LinkedIn-only job", async () => {

@@ -12,7 +12,12 @@ import { type AtsTarget, detectAtsTarget } from "@shared/auto-apply.js";
 import type { Job } from "@shared/types";
 import { fetchManualJobPage } from "../manualJobPage";
 
-export type PageFetcher = (url: string, signal: AbortSignal) => Promise<string>;
+export type PageFetcher = (
+  url: string,
+  signal: AbortSignal,
+  /** Called with every address requested, redirects included; may throw. */
+  onDestination?: (url: URL) => void,
+) => Promise<string>;
 
 type JobLinks = Pick<Job, "applicationLink" | "jobUrlDirect" | "jobUrl">;
 
@@ -80,9 +85,11 @@ export function findAtsTargetInHtml(
 
   // A company careers page that embeds Greenhouse: the job id travels in
   // the page address (?gh_jid=123) and the board name in the embed script.
+  // It joins the other links, so a page that also links another job's form
+  // counts as pointing at several and is refused.
   const jobId = parseHttpUrl(pageUrl)?.searchParams.get("gh_jid");
   const board = text.match(GREENHOUSE_EMBED_PATTERN)?.[1];
-  if (found.size === 0 && board && jobId && /^\d+$/.test(jobId)) {
+  if (board && jobId && /^\d+$/.test(jobId)) {
     const target = detectAtsTarget(
       `https://boards.greenhouse.io/embed/job_app?for=${board}&token=${jobId}`,
     );
@@ -102,11 +109,21 @@ export async function resolveAtsTargetFromPages(
 ): Promise<AtsTarget | null> {
   for (const pageUrl of pagesToRead(job)) {
     try {
+      // Redirects are followed, so the page read may not be the one asked
+      // for: refuse skipped boards at every hop and remember where we end.
+      let finalUrl = pageUrl;
       const html = await fetchPage(
         pageUrl,
         AbortSignal.timeout(FETCH_TIMEOUT_MS),
+        (url) => {
+          if (SKIPPED_HOST_PATTERN.test(url.hostname)) {
+            throw new Error("redirects to a board the bot never reads");
+          }
+          finalUrl = url.toString();
+        },
       );
-      const target = findAtsTargetInHtml(html, pageUrl);
+      const target =
+        detectAtsTarget(finalUrl) ?? findAtsTargetInHtml(html, finalUrl);
       if (target) return target;
     } catch (error) {
       logger.debug("Auto-apply could not read a listing page", {
