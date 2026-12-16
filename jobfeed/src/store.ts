@@ -308,15 +308,25 @@ export class Store {
     return "added";
   }
 
-  /** True when this job (same id, or same company+title+place) is already stored. */
-  knows(input: JobInput): boolean {
+  /** The stored copy of this job (same id, or same company+title+place), if any. */
+  findStored(input: JobInput): { id: string; description: string } | null {
     const id = `${input.source}:${input.sourceId}`;
     const key = dedupeKey(input.company, input.title, input.location);
-    return (
-      this.db
-        .prepare("SELECT 1 FROM jobs WHERE id = ? OR dedupe_key = ?")
-        .get(id, key) !== undefined
-    );
+    const r = this.db
+      .prepare(
+        "SELECT id, description FROM jobs WHERE id = ? OR dedupe_key = ?",
+      )
+      .get(id, key) as Row | undefined;
+    return r ? { id: String(r.id), description: String(r.description) } : null;
+  }
+
+  /** Save a description found later (job pages fetched on a later run). */
+  updateDetails(id: string, description: string, remote: boolean): void {
+    this.db
+      .prepare(
+        "UPDATE jobs SET description = ?, remote = MAX(remote, ?) WHERE id = ?",
+      )
+      .run(clip(description, 12_000), remote ? 1 : 0, id);
   }
 
   lastRunStart(source: string): string | null {
@@ -433,9 +443,12 @@ export class Store {
   // ---- listing ----
 
   listJobs(query: JobQuery): { total: number; jobs: ListedJob[] } {
-    const where = ["m.persona_id = ?"];
-    const args: (string | number)[] = [query.personaId];
     const view = query.view ?? "all";
+    // Saved / Applied / Hidden start from the persona's marks, so a job stays reachable
+    // after a persona edit stops matching it. "All" starts from current matches.
+    const byState = view !== "all";
+    const where = [byState ? "s.persona_id = ?" : "m.persona_id = ?"];
+    const args: (string | number)[] = [query.personaId];
     if (view === "all") where.push("COALESCE(s.hidden, 0) = 0");
     if (view === "saved") where.push("s.saved = 1");
     if (view === "applied") where.push("s.applied = 1");
@@ -468,7 +481,10 @@ export class Store {
       where.push("j.first_seen_at > ?");
       args.push(query.since);
     }
-    const from = `FROM matches m JOIN jobs j ON j.id = m.job_id
+    const from = byState
+      ? `FROM job_state s JOIN jobs j ON j.id = s.job_id
+      LEFT JOIN matches m ON m.persona_id = s.persona_id AND m.job_id = s.job_id WHERE ${where.join(" AND ")}`
+      : `FROM matches m JOIN jobs j ON j.id = m.job_id
       LEFT JOIN job_state s ON s.persona_id = m.persona_id AND s.job_id = m.job_id WHERE ${where.join(" AND ")}`;
     const total = Number(
       (this.db.prepare(`SELECT COUNT(*) AS n ${from}`).get(...args) as Row).n,
@@ -484,7 +500,7 @@ export class Store {
       total,
       jobs: rows.map((r) => ({
         ...rowToJob(r),
-        matched: JSON.parse(String(r.matched)),
+        matched: r.matched ? JSON.parse(String(r.matched)) : [],
         saved: Number(r.saved) === 1,
         hidden: Number(r.hidden) === 1,
         applied: Number(r.applied) === 1,

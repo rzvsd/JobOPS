@@ -154,3 +154,22 @@ test("settings: defaults, then saved values", () => {
   assert.equal(s.getSettings().adzunaAppKey, "k1");
   assert.ok(s.getSettings().greenhouseBoards.length > 0);
 });
+
+test("saved and applied jobs stay reachable after a persona edit stops matching them", () => {
+  const s = new Store(":memory:");
+  s.upsertJob(job("1", { title: "AI Engineer" }));
+  const p = s.createPersona({
+    name: "P",
+    keywords: ["AI"],
+    excludes: [],
+    places: ["Romania"],
+    remote: false,
+  });
+  s.setState(p.id, "t:1", { saved: true, applied: true });
+  s.updatePersona(p.id, { ...p, keywords: ["SAP"] });
+  assert.equal(s.listJobs({ personaId: p.id }).total, 0);
+  const saved = s.listJobs({ personaId: p.id, view: "saved" });
+  assert.equal(saved.total, 1);
+  assert.deepEqual(saved.jobs[0]?.matched, []);
+  assert.equal(s.listJobs({ personaId: p.id, view: "applied" }).total, 1);
+});

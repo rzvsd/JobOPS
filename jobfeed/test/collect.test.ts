@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { runCollect } from "../src/collect.ts";
+import { runCollect, safeError } from "../src/collect.ts";
 import { adzuna, arbeitnow, greenhouse } from "../src/sources/apis.ts";
 import type { Source, SourceContext } from "../src/sources/common.ts";
 import { ejobs } from "../src/sources/romania.ts";
@@ -150,4 +150,45 @@ test("eJobs: new jobs get their description from the job page", async () => {
   const job = s.getJob("ejobs:77");
   assert.equal(job?.description, "Coordonare transport, SAP.");
   assert.equal(s.listJobs({ personaId: 1 }).total, 1);
+});
+
+test("a stored job without a description gets it on a later run", async () => {
+  const s = store();
+  let pages = 0;
+  const routes = {
+    "https://www.ejobs.ro/api/cities": S.EJOBS_CITIES,
+    "https://www.ejobs.ro/locuri-de-munca/": S.EJOBS_LIST,
+  };
+  const fetchText: SourceContext["fetchText"] = async (url) => {
+    if (url.startsWith("https://www.ejobs.ro/user/")) {
+      pages++;
+      return pages <= 3
+        ? { status: 500, text: "" }
+        : { status: 200, text: S.EJOBS_DETAIL };
+    }
+    return fakeFetch(routes)(url);
+  };
+  await runCollect(s, { sources: [ejobs], now: NOW, fetchText });
+  assert.equal(s.getJob("ejobs:77")?.description, "");
+  await runCollect(s, {
+    sources: [ejobs],
+    now: new Date(NOW.getTime() + 3 * 3_600_000),
+    fetchText,
+  });
+  assert.equal(s.getJob("ejobs:77")?.description, "Coordonare transport, SAP.");
+  assert.equal(s.getJob("ejobs:77")?.remote, true);
+});
+
+test("upstream problems are stored without body fragments or keys", async () => {
+  const s = store();
+  const res = await runCollect(s, {
+    sources: [arbeitnow],
+    now: NOW,
+    fetchText: async () => ({ status: 200, text: "<html>secret body" }),
+  });
+  assert.equal(res[0]?.error, "the source sent data that is not valid JSON");
+  assert.equal(
+    safeError(new Error("HTTP 500 app_key=abc123&x=1")),
+    "HTTP 500 app_key=***&x=1",
+  );
 });

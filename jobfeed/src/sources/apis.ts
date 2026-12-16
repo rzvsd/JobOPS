@@ -248,7 +248,9 @@ async function eachBoard(
     try {
       out.push(...(await one(b)));
     } catch (err) {
-      errors.push(`${b}: ${(err as Error).message}`);
+      errors.push(
+        `${b}: ${err instanceof SyntaxError ? "not valid JSON" : (err as Error).message}`,
+      );
     }
   }
   if (errors.length && out.length === 0 && boards.length > 0)

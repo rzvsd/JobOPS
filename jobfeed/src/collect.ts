@@ -28,6 +28,21 @@ export interface SourceSummary {
 
 let running: Promise<SourceSummary[]> | null = null;
 
+/**
+ * A short, safe problem line for the runs table and logs: no upstream body fragments
+ * (JSON parse errors quote them), no keys, at most 300 characters (AGENTS.md).
+ */
+export function safeError(err: unknown): string {
+  if (err instanceof SyntaxError)
+    return "the source sent data that is not valid JSON";
+  const text = err instanceof Error ? err.message : String(err);
+  return text
+    .replace(/(app_key|app_id|key|token|secret)=[^&\s;]+/gi, "$1=***")
+    .replace(/[\r\n\t]+/g, " ")
+    .replace(/[^\x20-\x7e\u00a0-\u017f]/g, "")
+    .slice(0, 300);
+}
+
 export function isCollecting(): boolean {
   return running !== null;
 }
@@ -94,22 +109,31 @@ async function collectOnce(
     try {
       const jobs = await source.fetch(ctx);
       const warnings = (jobs as { warnings?: string[] }).warnings;
-      if (warnings?.length) error = `partly failed: ${warnings.join("; ")}`;
+      if (warnings?.length)
+        error = safeError(`partly failed: ${warnings.join("; ")}`);
       fetched = jobs.length;
       for (const job of jobs) {
         const posted = Date.parse(job.postedAt);
         if (Number.isNaN(posted) || posted < freshFrom) continue;
         if (posted > now.getTime() + 24 * HOUR)
           job.postedAt = now.toISOString();
-        if (store.knows(job)) {
+        const stored = store.findStored(job);
+        // New jobs, and stored ones whose description is still missing (cap reached or
+        // page failed last time), get their job page read.
+        if (source.enrich && !job.description && !stored?.description) {
+          await source.enrich(job, ctx);
+        }
+        if (stored) {
           store.upsertJob(job, now);
+          if (!stored.description && job.description) {
+            store.updateDetails(stored.id, job.description, job.remote);
+          }
           continue;
         }
-        if (source.enrich && !job.description) await source.enrich(job, ctx);
         if (store.upsertJob(job, now) === "added") added++;
       }
     } catch (err) {
-      error = (err as Error).message;
+      error = safeError(err);
     }
     store.finishRun(runId, fetched, added, error, new Date());
     log(

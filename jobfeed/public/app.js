@@ -247,6 +247,9 @@ function renderJob(job) {
         if (leaves) {
           node.remove();
           state.total = Math.max(0, state.total - 1);
+          // The server's list shrank by one, so the next page starts one earlier.
+          state.offset = Math.max(0, state.offset - 1);
+          $("#more").hidden = state.offset >= state.total;
           renderCount();
         } else {
           node.replaceWith(renderJob(job));

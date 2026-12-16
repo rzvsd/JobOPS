@@ -87,7 +87,9 @@ test("persona edit re-filters at once; bad input is refused", async () => {
     }),
   });
   assert.equal(put.status, 200);
-  assert.equal((await call("/api/jobs?persona=1&view=hidden")).body.total, 0);
+  // The hidden mark survives the edit (marks are kept even when a job stops matching).
+  assert.equal((await call("/api/jobs?persona=1&view=hidden")).body.total, 1);
+  assert.equal((await call("/api/jobs?persona=1")).body.total, 0);
   assert.equal(
     (
       await call("/api/personas/1", {
