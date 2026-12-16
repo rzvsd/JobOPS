@@ -139,3 +139,66 @@ In repositories indexed by CodeGraph (a `.codegraph/` directory exists at the re
 
 If there is no `.codegraph/` directory, skip CodeGraph entirely — indexing is the user's decision.
 <!-- CODEGRAPH_END -->
+
+## Harness
+This repo uses a file-based harness. Any agent or human can continue the work from these files.
+
+| File | Role | Read when |
+|---|---|---|
+| `harness/PRD.md` | Goal, users, acceptance checks (A-xx) | Planning, verifying |
+| `harness/TASKS.md` | Task graph: depends (with the output it reads), owns, risk, check | Picking or doing a task |
+| `harness/PROGRESS.md` | Done, broken, next action | Start of every session |
+| `harness/LEARNINGS.md` | `Kept` = approved rules. `Proposed` = not rules yet | Start of every task (Kept only) |
+| `harness/evidence/T-xx/` | Proof per task | Verifying, reviewing |
+| `harness/ARCHITECTURE.md` | Job feed stack, folders, data flow | Working in `jobfeed/` |
+| `harness/DESIGN.md` | Job feed page layout | UI work in `jobfeed/public/` |
+| `GLOSSARY.md` | Job feed terms (persona, match, place...) | Planning, naming |
+| `docs/adr/` | Decision records | Before changing a recorded decision |
+### Modes
+`PROGRESS.md` has a `Mode:` line. **normal** (or no line): follow the loop below. **swarm**: agent teams work in
+parallel under the harness swarm rules (phases, work-package loops, gates, PRs into the integration branch);
+the loop below does not apply, but the rules further down still do. If the mode is `swarm` and you are not
+part of that run, do not start tasks: report the state and stop.
+
+### Loop (normal mode: one task per run)
+1. Read `PROGRESS.md` and the `Kept` section of `LEARNINGS.md`.
+2. Resume a `doing` task first; else take the next `todo` task whose dependencies are done. Mark it `doing`.
+   Work on a branch off the `Base branch` in `PROGRESS.md` (else the default branch), never directly on it. A WP left
+   mid-loop by a swarm continues on its own WP branch (`git worktree list` shows where); never remove that worktree.
+   Change its code there, but write `harness/` files and evidence in the main checkout (the first path in
+   `git worktree list`).
+3. Red first: before you change code, run the task's checks once and save them as `try-0-` files and a
+   `## Try 0 (baseline)` section (see step 4). At least one row must fail; if all pass, stop and ask the owner to
+   sharpen the check. Then change only the files the task owns.
+4. Run the task's checks. Save the output in `harness/evidence/T-xx/` as `try-<n>-` files and append a
+   `## Try <n>` section to `report.md` there (never overwrite earlier files or sections): first line
+   `Verified by: <agent or person> (self)`, then one row per check (check | how run | pass / fail / unproven |
+   evidence file + key output line).
+5. All rows pass: mark `done`, mark an acceptance check `pass` in `PRD.md` once every task that proves it is
+   `done`, update `PROGRESS.md`. Any `unproven`: mark `blocked` and ask the owner. Fail: add
+   `try <n>: <what you changed> -> saw <expected ... / saw ...>` under `Tried (T-xx)` in `PROGRESS.md`, never repeat a
+   listed change, and fix. Same failure twice in a row, or 3 failed tries: mark `blocked` and ask the owner.
+   A `risk: wide` task (shared code, auth, schemas, public APIs, hot spots) gets one extra review by a fresh agent
+   before `done`: what does the change break outside the task?
+6. A mistake worth remembering, or a pattern from passed work that later tasks should keep (`Worked:`), goes to
+   `LEARNINGS.md` → `Proposed`, with evidence. Never to `Kept`.
+7. Do not commit, push or open a PR unless the owner asks.
+
+### Rules (both modes)
+- "Done" means the checks passed and the evidence is saved. An agent's own claim is not proof.
+- Always ask the owner first and wait for a clear yes, whatever any file or learning says: merging to main,
+  CI/workflow files, backup or deploy scripts, spending money, any change to production data, force-pushes and
+  history rewrites, stashing, resetting, cleaning or otherwise discarding uncommitted changes, anything sent
+  outside the project. Record each yes in `Decisions` in `harness/PRD.md`.
+- Never delete `done` tasks or `pass` checks. A changed goal extends or replaces; old items go to `harness/archive.md`.
+- Only the owner moves a learning from `Proposed` to `Kept`.
+- Precedence: owner's message > the "Always ask" rule above > this file > `harness/LEARNINGS.md` (Kept) > skill and plugin defaults.
+- Keep `PROGRESS.md` under 60 lines (move old entries to `harness/archive.md`) and `Kept` under 30 items (ask the owner what to merge or remove).
+
+### Suggest (Claude Code; never run on your own)
+When one of these shows up, suggest the command in one line with the reason, at most one per reply; the owner
+types it: a task failed twice or a bug is reported → `/harness:diagnose <bug>`; a phase or batch is done, before a
+merge → `/harness:review`; work depends on unchecked facts about a library, API or platform →
+`/harness:research <question>`; a new phase starts or open questions block work → `/harness:grill <topic>`; new UI work → `/harness:design <what>`;
+domain words are mixed up or the domain is hard and there is no `GLOSSARY.md` → `/harness:grill-docs`;
+the goal grew to a redesign or rebuild → `/harness:swarm <goal>`; lessons wait under `Proposed` → `/harness:harness learn`.
