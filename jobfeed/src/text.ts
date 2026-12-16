@@ -56,8 +56,15 @@ const COMPANY_SUFFIX =
   /\b(inc|llc|ltd|limited|gmbh|ag|srl|s r l|sa|bv|plc|corp|corporation|co)\b/g;
 
 /** Same company + title + first place word = same job, whatever the source. */
-export function dedupeKey(company: string, title: string, location: string): string {
-  const c = normalize(company).replace(COMPANY_SUFFIX, "").replace(/\s+/g, " ").trim();
+export function dedupeKey(
+  company: string,
+  title: string,
+  location: string,
+): string {
+  const c = normalize(company)
+    .replace(COMPANY_SUFFIX, "")
+    .replace(/\s+/g, " ")
+    .trim();
   const t = normalize(title);
   const l = normalize(location.split(/[,;/|(]/)[0] ?? "");
   return `${c}|${t}|${l}`;

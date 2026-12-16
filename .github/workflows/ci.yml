@@ -44,6 +44,18 @@ jobs:
         run: npm run test:all
         working-directory: .
 
+  jobfeed:
+    name: Job feed tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run job feed tests (no dependencies)
+        run: npm --prefix jobfeed test
+
   typecheck:
     name: Type Check
     runs-on: ubuntu-latest

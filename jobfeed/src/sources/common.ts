@@ -2,14 +2,18 @@ import type { JobInput, Settings } from "../types.ts";
 
 export type UnknownRecord = Record<string, unknown>;
 
-export const FEED_UA = "JobFeed/1.0 (personal job search; +https://github.com/rzvsd/jobops)";
+export const FEED_UA =
+  "JobFeed/1.0 (personal job search; +https://github.com/rzvsd/jobops)";
 
 export interface SourceContext {
   /** Every keyword of every persona, for sources that search by keyword. */
   keywords: string[];
   settings: Settings;
   now: Date;
-  fetchText(url: string, opts?: { accept?: string; userAgent?: string }): Promise<{ status: number; text: string }>;
+  fetchText(
+    url: string,
+    opts?: { accept?: string; userAgent?: string },
+  ): Promise<{ status: number; text: string }>;
 }
 
 export interface Source {
@@ -23,21 +27,34 @@ export interface Source {
 }
 
 export function asRecord(v: unknown): UnknownRecord | null {
-  return v && typeof v === "object" && !Array.isArray(v) ? (v as UnknownRecord) : null;
+  return v && typeof v === "object" && !Array.isArray(v)
+    ? (v as UnknownRecord)
+    : null;
 }
 
 export function asString(v: unknown): string {
-  return typeof v === "string" ? v.trim() : typeof v === "number" ? String(v) : "";
+  return typeof v === "string"
+    ? v.trim()
+    : typeof v === "number"
+      ? String(v)
+      : "";
 }
 
 export function asArray(v: unknown): unknown[] {
   return Array.isArray(v) ? v : [];
 }
 
-export async function fetchJson(ctx: SourceContext, url: string): Promise<unknown> {
+export async function fetchJson(
+  ctx: SourceContext,
+  url: string,
+): Promise<unknown> {
   const res = await ctx.fetchText(url, { accept: "application/json" });
-  if (res.status === 404) throw new Error(`not found (404): ${url.replace(/app_key=[^&]+/, "app_key=***")}`);
-  if (res.status !== 200) throw new Error(`HTTP ${res.status} from ${new URL(url).host}`);
+  if (res.status === 404)
+    throw new Error(
+      `not found (404): ${url.replace(/app_key=[^&]+/, "app_key=***")}`,
+    );
+  if (res.status !== 200)
+    throw new Error(`HTTP ${res.status} from ${new URL(url).host}`);
   return JSON.parse(res.text);
 }
 
@@ -50,7 +67,11 @@ export function makeFetchText(delayMs = 400): SourceContext["fetchText"] {
   return async (url, opts = {}) => {
     await sleep(delayMs);
     const res = await fetch(url, {
-      headers: { Accept: opts.accept ?? "*/*", "User-Agent": opts.userAgent ?? FEED_UA, "Accept-Language": "en,ro;q=0.8" },
+      headers: {
+        Accept: opts.accept ?? "*/*",
+        "User-Agent": opts.userAgent ?? FEED_UA,
+        "Accept-Language": "en,ro;q=0.8",
+      },
       redirect: "follow",
       signal: AbortSignal.timeout(25_000),
     });

@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "description": "Job feed with personas: collects matching jobs every 2 hours and lists them on one page. No dependencies.",
-  "engines": { "node": ">=22.18" },
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning src/server.ts",
     "test": "node --disable-warning=ExperimentalWarning --test 'test/*.test.ts'"

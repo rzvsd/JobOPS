@@ -31,7 +31,8 @@ export function compilePersona(p: Persona): CompiledPersona {
   };
 }
 
-const REMOTE_WORD = /(?:^| )(?:remote|fully remote|work from home|wfh|telecommute|anywhere)(?: |$)/;
+const REMOTE_WORD =
+  /(?:^| )(?:remote|fully remote|work from home|wfh|telecommute|anywhere)(?: |$)/;
 
 /**
  * The match rule (PRD A-02): at least one keyword in title or description, the place fits
@@ -42,10 +43,13 @@ export function matchJob(job: JobInput, cp: CompiledPersona): string[] | null {
   const title = ` ${normalize(job.title)} `;
   if (cp.excludes.some((re) => re.test(title))) return null;
   const body = ` ${normalize(job.description)} `;
-  const hits = cp.keywords.filter((k) => k.re.test(title) || k.re.test(body)).map((k) => k.word);
+  const hits = cp.keywords
+    .filter((k) => k.re.test(title) || k.re.test(body))
+    .map((k) => k.word);
   if (hits.length === 0) return null;
   const loc = locationText(job.location, job.countryHint);
-  const isRemote = job.remote || REMOTE_WORD.test(loc) || REMOTE_WORD.test(title);
+  const isRemote =
+    job.remote || REMOTE_WORD.test(loc) || REMOTE_WORD.test(title);
   const placeOk = cp.places.onSite(loc) || (isRemote && cp.places.remote(loc));
   return placeOk ? hits : null;
 }

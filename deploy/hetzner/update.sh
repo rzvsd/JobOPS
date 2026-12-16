@@ -36,6 +36,21 @@ UNIT
   echo "[jobops] update timer switched to a fixed 5-minute schedule"
 fi
 
+# Job feed (jobfeed/, docs/adr/0001): stock Node image + code from this checkout.
+# (Re)start it when its code or compose file changed, or when it is not running.
+# A problem here never stops the JobOps update below.
+jobfeed_up() {
+  local rev stamp=/var/lib/jobfeed.rev
+  rev=$(git rev-parse HEAD:jobfeed HEAD:deploy/jobfeed 2>/dev/null | tr '\n' ' ') || return 0
+  if [ "$(cat "${stamp}" 2>/dev/null)" != "${rev}" ] || ! docker ps --format '{{.Names}}' | grep -qx jobfeed; then
+    mkdir -p /opt/jobfeed-data
+    docker compose -f deploy/jobfeed/compose.yml up -d --force-recreate || return 1
+    echo "${rev}" > "${stamp}"
+    echo "[jobfeed] running code ${rev}"
+  fi
+}
+jobfeed_up || echo "[jobfeed] could not start; JobOps update continues"
+
 before=$(docker image inspect --format '{{.Id}}' "${JOBOPS_IMAGE}" 2>/dev/null || true)
 # Pull the image directly: `docker compose pull` honours the override's
 # `pull_policy: missing` and skips an image that is already present, so the

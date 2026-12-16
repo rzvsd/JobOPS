@@ -9,11 +9,18 @@ import * as S from "./fixtures/samples.ts";
 
 const NOW = new Date("2026-12-16T12:00:00Z");
 
-function fakeFetch(routes: Record<string, unknown>, calls: string[] = []): SourceContext["fetchText"] {
+function fakeFetch(
+  routes: Record<string, unknown>,
+  calls: string[] = [],
+): SourceContext["fetchText"] {
   return async (url) => {
     calls.push(url);
     for (const [prefix, body] of Object.entries(routes)) {
-      if (url.startsWith(prefix)) return { status: 200, text: typeof body === "string" ? body : JSON.stringify(body) };
+      if (url.startsWith(prefix))
+        return {
+          status: 200,
+          text: typeof body === "string" ? body : JSON.stringify(body),
+        };
     }
     return { status: 404, text: "" };
   };
@@ -21,13 +28,23 @@ function fakeFetch(routes: Record<string, unknown>, calls: string[] = []): Sourc
 
 function store(): Store {
   const s = new Store(":memory:");
-  s.createPersona({ name: "R", keywords: ["AI", "logistics", "SAP"], excludes: [], places: ["Romania", "EU", "UK"], remote: true });
+  s.createPersona({
+    name: "R",
+    keywords: ["AI", "logistics", "SAP"],
+    excludes: [],
+    places: ["Romania", "EU", "UK"],
+    remote: true,
+  });
   return s;
 }
 
 test("collect stores only jobs posted in the last 14 days and matches them", async () => {
   const s = store();
-  const res = await runCollect(s, { sources: [arbeitnow], now: NOW, fetchText: fakeFetch({ "https://www.arbeitnow.com/": S.ARBEITNOW }) });
+  const res = await runCollect(s, {
+    sources: [arbeitnow],
+    now: NOW,
+    fetchText: fakeFetch({ "https://www.arbeitnow.com/": S.ARBEITNOW }),
+  });
   assert.equal(res[0]?.fetched, 2);
   assert.equal(res[0]?.added, 1);
   assert.equal(s.countJobs(), 1);
@@ -40,9 +57,25 @@ test("the same job from two sources is stored once", async () => {
     name: "twin",
     minIntervalHours: 0,
     enabled: () => true,
-    fetch: async () => [{ source: "twin", sourceId: "z", title: "AI Specialist", company: "ACME gmbh", location: "Erfurt, Germany", remote: false, url: "https://twin/z", description: "", postedAt: NOW.toISOString() }],
+    fetch: async () => [
+      {
+        source: "twin",
+        sourceId: "z",
+        title: "AI Specialist",
+        company: "ACME gmbh",
+        location: "Erfurt, Germany",
+        remote: false,
+        url: "https://twin/z",
+        description: "",
+        postedAt: NOW.toISOString(),
+      },
+    ],
   };
-  await runCollect(s, { sources: [arbeitnow, twin], now: NOW, fetchText: fakeFetch({ "https://www.arbeitnow.com/": S.ARBEITNOW }) });
+  await runCollect(s, {
+    sources: [arbeitnow, twin],
+    now: NOW,
+    fetchText: fakeFetch({ "https://www.arbeitnow.com/": S.ARBEITNOW }),
+  });
   assert.equal(s.countJobs(), 1);
 });
 
@@ -56,25 +89,48 @@ test("Adzuna stays off without a key and runs once the key is saved (A-07)", asy
   s.saveSettings({ adzunaAppId: "id", adzunaAppKey: "key" });
   res = await runCollect(s, { sources: [adzuna], now: NOW, fetchText });
   assert.equal(res[0]?.error, undefined);
-  assert.ok(calls.some((u) => u.includes("app_key=key") && u.includes("what_or=ai+logistics+sap")));
+  assert.ok(
+    calls.some(
+      (u) =>
+        u.includes("app_key=key") && u.includes("what_or=ai+logistics+sap"),
+    ),
+  );
   assert.equal(s.countJobs(), 1);
 });
 
 test("a source is not called again before its interval unless forced", async () => {
   const s = store();
   const calls: string[] = [];
-  const fetchText = fakeFetch({ "https://www.arbeitnow.com/": S.ARBEITNOW }, calls);
+  const fetchText = fakeFetch(
+    { "https://www.arbeitnow.com/": S.ARBEITNOW },
+    calls,
+  );
   await runCollect(s, { sources: [arbeitnow], now: NOW, fetchText });
-  const res = await runCollect(s, { sources: [arbeitnow], now: new Date(NOW.getTime() + 3_600_000), fetchText });
+  const res = await runCollect(s, {
+    sources: [arbeitnow],
+    now: new Date(NOW.getTime() + 3_600_000),
+    fetchText,
+  });
   assert.equal(res[0]?.skipped, "ran recently");
-  await runCollect(s, { sources: [arbeitnow], now: new Date(NOW.getTime() + 3_600_000), fetchText, force: true });
+  await runCollect(s, {
+    sources: [arbeitnow],
+    now: new Date(NOW.getTime() + 3_600_000),
+    fetchText,
+    force: true,
+  });
   assert.equal(calls.length, 2);
 });
 
 test("a failing board is reported but does not stop the others", async () => {
   const s = store();
   s.saveSettings({ greenhouseBoards: ["anthropic", "nope"] });
-  const res = await runCollect(s, { sources: [greenhouse], now: NOW, fetchText: fakeFetch({ "https://boards-api.greenhouse.io/v1/boards/anthropic/": S.GREENHOUSE }) });
+  const res = await runCollect(s, {
+    sources: [greenhouse],
+    now: NOW,
+    fetchText: fakeFetch({
+      "https://boards-api.greenhouse.io/v1/boards/anthropic/": S.GREENHOUSE,
+    }),
+  });
   assert.equal(res[0]?.added, 1);
   assert.match(res[0]?.error ?? "", /nope/);
   assert.equal(s.lastRuns()[0]?.added, 1);

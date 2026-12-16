@@ -1,7 +1,15 @@
 import { DatabaseSync } from "node:sqlite";
 import { compilePersona, matchJob } from "./match.ts";
 import { clip, dedupeKey } from "./text.ts";
-import type { Job, JobInput, JobState, Persona, PersonaInput, RunRecord, Settings } from "./types.ts";
+import type {
+  Job,
+  JobInput,
+  JobState,
+  Persona,
+  PersonaInput,
+  RunRecord,
+  Settings,
+} from "./types.ts";
 
 const DAY = 86_400_000;
 export const KEEP_DAYS = 45;
@@ -9,16 +17,51 @@ export const KEEP_DAYS = 45;
 /** Persona 1 as agreed in the grill (2026-12-16). The owner edits it on the Personas screen. */
 export const DEFAULT_PERSONA: PersonaInput = {
   name: "Razvan",
-  keywords: ["AI", "artificial intelligence", "logistics", "freight forwarding", "freight forwarder", "forwarding", "supply chain", "SAP", "Oracle", "cloud"],
-  excludes: ["driver", "warehouse operative", "forklift", "intern", "internship"],
-  places: ["Romania", "Spain", "EU", "UK", "Switzerland", "US", "UAE", "remote EMEA"],
+  keywords: [
+    "AI",
+    "artificial intelligence",
+    "logistics",
+    "freight forwarding",
+    "freight forwarder",
+    "forwarding",
+    "supply chain",
+    "SAP",
+    "Oracle",
+    "cloud",
+  ],
+  excludes: [
+    "driver",
+    "warehouse operative",
+    "forklift",
+    "intern",
+    "internship",
+  ],
+  places: [
+    "Romania",
+    "Spain",
+    "EU",
+    "UK",
+    "Switzerland",
+    "US",
+    "UAE",
+    "remote EMEA",
+  ],
   remote: true,
 };
 
 export const DEFAULT_SETTINGS: Settings = {
   adzunaAppId: "",
   adzunaAppKey: "",
-  greenhouseBoards: ["anthropic", "databricks", "scaleai", "flexport", "samsara", "gitlab", "cloudflare", "datadog"],
+  greenhouseBoards: [
+    "anthropic",
+    "databricks",
+    "scaleai",
+    "flexport",
+    "samsara",
+    "gitlab",
+    "cloudflare",
+    "datadog",
+  ],
   leverCompanies: ["palantir", "mistral", "shieldai"],
   ashbyBoards: ["openai", "cohere", "elevenlabs", "perplexity", "deepl"],
 };
@@ -156,23 +199,38 @@ export class Store {
 
   /** Create persona 1 on the very first start (A-05). */
   ensureDefaultPersona(now = new Date()): void {
-    const n = Number((this.db.prepare("SELECT COUNT(*) AS n FROM personas").get() as Row).n);
+    const n = Number(
+      (this.db.prepare("SELECT COUNT(*) AS n FROM personas").get() as Row).n,
+    );
     if (n === 0) this.createPersona(DEFAULT_PERSONA, now);
   }
 
   listPersonas(): Persona[] {
-    return (this.db.prepare("SELECT * FROM personas ORDER BY id").all() as Row[]).map(rowToPersona);
+    return (
+      this.db.prepare("SELECT * FROM personas ORDER BY id").all() as Row[]
+    ).map(rowToPersona);
   }
 
   getPersona(id: number): Persona | null {
-    const r = this.db.prepare("SELECT * FROM personas WHERE id = ?").get(id) as Row | undefined;
+    const r = this.db.prepare("SELECT * FROM personas WHERE id = ?").get(id) as
+      | Row
+      | undefined;
     return r ? rowToPersona(r) : null;
   }
 
   createPersona(p: PersonaInput, now = new Date()): Persona {
     const r = this.db
-      .prepare("INSERT INTO personas (name, keywords, excludes, places, remote, updated_at) VALUES (?, ?, ?, ?, ?, ?)")
-      .run(p.name, JSON.stringify(p.keywords), JSON.stringify(p.excludes), JSON.stringify(p.places), p.remote ? 1 : 0, now.toISOString());
+      .prepare(
+        "INSERT INTO personas (name, keywords, excludes, places, remote, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+      )
+      .run(
+        p.name,
+        JSON.stringify(p.keywords),
+        JSON.stringify(p.excludes),
+        JSON.stringify(p.places),
+        p.remote ? 1 : 0,
+        now.toISOString(),
+      );
     const id = Number(r.lastInsertRowid);
     this.rematch(id);
     return this.getPersona(id) as Persona;
@@ -181,8 +239,18 @@ export class Store {
   /** Save a persona and re-apply it to every stored job at once (A-03). Deletes no job. */
   updatePersona(id: number, p: PersonaInput, now = new Date()): Persona | null {
     const r = this.db
-      .prepare("UPDATE personas SET name = ?, keywords = ?, excludes = ?, places = ?, remote = ?, updated_at = ? WHERE id = ?")
-      .run(p.name, JSON.stringify(p.keywords), JSON.stringify(p.excludes), JSON.stringify(p.places), p.remote ? 1 : 0, now.toISOString(), id);
+      .prepare(
+        "UPDATE personas SET name = ?, keywords = ?, excludes = ?, places = ?, remote = ?, updated_at = ? WHERE id = ?",
+      )
+      .run(
+        p.name,
+        JSON.stringify(p.keywords),
+        JSON.stringify(p.excludes),
+        JSON.stringify(p.places),
+        p.remote ? 1 : 0,
+        now.toISOString(),
+        id,
+      );
     if (Number(r.changes) === 0) return null;
     this.rematch(id);
     return this.getPersona(id);
@@ -192,7 +260,11 @@ export class Store {
     return this.tx(() => {
       this.db.prepare("DELETE FROM matches WHERE persona_id = ?").run(id);
       this.db.prepare("DELETE FROM job_state WHERE persona_id = ?").run(id);
-      return Number(this.db.prepare("DELETE FROM personas WHERE id = ?").run(id).changes) > 0;
+      return (
+        Number(
+          this.db.prepare("DELETE FROM personas WHERE id = ?").run(id).changes,
+        ) > 0
+      );
     });
   }
 
@@ -203,9 +275,13 @@ export class Store {
     const id = `${input.source}:${input.sourceId}`;
     const ts = now.toISOString();
     const key = dedupeKey(input.company, input.title, input.location);
-    const existing = this.db.prepare("SELECT id FROM jobs WHERE id = ? OR dedupe_key = ?").get(id, key) as Row | undefined;
+    const existing = this.db
+      .prepare("SELECT id FROM jobs WHERE id = ? OR dedupe_key = ?")
+      .get(id, key) as Row | undefined;
     if (existing) {
-      this.db.prepare("UPDATE jobs SET last_seen_at = ? WHERE id = ?").run(ts, String(existing.id));
+      this.db
+        .prepare("UPDATE jobs SET last_seen_at = ? WHERE id = ?")
+        .run(ts, String(existing.id));
       return "seen";
     }
     this.db
@@ -236,43 +312,73 @@ export class Store {
   knows(input: JobInput): boolean {
     const id = `${input.source}:${input.sourceId}`;
     const key = dedupeKey(input.company, input.title, input.location);
-    return this.db.prepare("SELECT 1 FROM jobs WHERE id = ? OR dedupe_key = ?").get(id, key) !== undefined;
+    return (
+      this.db
+        .prepare("SELECT 1 FROM jobs WHERE id = ? OR dedupe_key = ?")
+        .get(id, key) !== undefined
+    );
   }
 
   lastRunStart(source: string): string | null {
-    const r = this.db.prepare("SELECT MAX(started_at) AS t FROM runs WHERE source = ?").get(source) as Row | undefined;
+    const r = this.db
+      .prepare("SELECT MAX(started_at) AS t FROM runs WHERE source = ?")
+      .get(source) as Row | undefined;
     return r?.t ? String(r.t) : null;
   }
 
   getJob(id: string): Job | null {
-    const r = this.db.prepare("SELECT * FROM jobs WHERE id = ?").get(id) as Row | undefined;
+    const r = this.db.prepare("SELECT * FROM jobs WHERE id = ?").get(id) as
+      | Row
+      | undefined;
     return r ? rowToJob(r) : null;
   }
 
   countJobs(): number {
-    return Number((this.db.prepare("SELECT COUNT(*) AS n FROM jobs").get() as Row).n);
+    return Number(
+      (this.db.prepare("SELECT COUNT(*) AS n FROM jobs").get() as Row).n,
+    );
   }
 
   /** Remove jobs posted more than 45 days ago, unless a persona saved or applied to them (A-06). */
   prune(now = new Date()): number {
     const cutoff = new Date(now.getTime() - KEEP_DAYS * DAY).toISOString();
     return this.tx(() => {
-      const keep = "SELECT job_id FROM job_state WHERE saved = 1 OR applied = 1";
-      this.db.prepare(`DELETE FROM matches WHERE job_id IN (SELECT id FROM jobs WHERE posted_at < ? AND id NOT IN (${keep}))`).run(cutoff);
-      this.db.prepare(`DELETE FROM job_state WHERE job_id IN (SELECT id FROM jobs WHERE posted_at < ? AND id NOT IN (${keep}))`).run(cutoff);
-      return Number(this.db.prepare(`DELETE FROM jobs WHERE posted_at < ? AND id NOT IN (${keep})`).run(cutoff).changes);
+      const keep =
+        "SELECT job_id FROM job_state WHERE saved = 1 OR applied = 1";
+      this.db
+        .prepare(
+          `DELETE FROM matches WHERE job_id IN (SELECT id FROM jobs WHERE posted_at < ? AND id NOT IN (${keep}))`,
+        )
+        .run(cutoff);
+      this.db
+        .prepare(
+          `DELETE FROM job_state WHERE job_id IN (SELECT id FROM jobs WHERE posted_at < ? AND id NOT IN (${keep}))`,
+        )
+        .run(cutoff);
+      return Number(
+        this.db
+          .prepare(
+            `DELETE FROM jobs WHERE posted_at < ? AND id NOT IN (${keep})`,
+          )
+          .run(cutoff).changes,
+      );
     });
   }
 
   /** Recompute matches for one persona, or all, over every stored job. */
   rematch(personaId?: number): void {
-    const personas = personaId === undefined ? this.listPersonas() : [this.getPersona(personaId)].filter((p): p is Persona => p !== null);
+    const personas =
+      personaId === undefined
+        ? this.listPersonas()
+        : [this.getPersona(personaId)].filter((p): p is Persona => p !== null);
     if (personas.length === 0) return;
     const compiled = personas.map(compilePersona);
     const rows = this.db.prepare("SELECT * FROM jobs").all() as Row[];
     this.tx(() => {
       const del = this.db.prepare("DELETE FROM matches WHERE persona_id = ?");
-      const ins = this.db.prepare("INSERT INTO matches (persona_id, job_id, keywords) VALUES (?, ?, ?)");
+      const ins = this.db.prepare(
+        "INSERT INTO matches (persona_id, job_id, keywords) VALUES (?, ?, ?)",
+      );
       for (const cp of compiled) del.run(cp.id);
       for (const r of rows) {
         const job = rowToJob(r);
@@ -286,7 +392,12 @@ export class Store {
 
   // ---- per-persona state ----
 
-  setState(personaId: number, jobId: string, patch: Partial<JobState>, now = new Date()): JobState {
+  setState(
+    personaId: number,
+    jobId: string,
+    patch: Partial<JobState>,
+    now = new Date(),
+  ): JobState {
     const cur = this.getState(personaId, jobId);
     const next = { ...cur, ...patch };
     this.db
@@ -295,13 +406,28 @@ export class Store {
          ON CONFLICT (persona_id, job_id) DO UPDATE SET saved = excluded.saved, hidden = excluded.hidden,
          applied = excluded.applied, updated_at = excluded.updated_at`,
       )
-      .run(personaId, jobId, next.saved ? 1 : 0, next.hidden ? 1 : 0, next.applied ? 1 : 0, now.toISOString());
+      .run(
+        personaId,
+        jobId,
+        next.saved ? 1 : 0,
+        next.hidden ? 1 : 0,
+        next.applied ? 1 : 0,
+        now.toISOString(),
+      );
     return next;
   }
 
   getState(personaId: number, jobId: string): JobState {
-    const r = this.db.prepare("SELECT saved, hidden, applied FROM job_state WHERE persona_id = ? AND job_id = ?").get(personaId, jobId) as Row | undefined;
-    return { saved: Number(r?.saved) === 1, hidden: Number(r?.hidden) === 1, applied: Number(r?.applied) === 1 };
+    const r = this.db
+      .prepare(
+        "SELECT saved, hidden, applied FROM job_state WHERE persona_id = ? AND job_id = ?",
+      )
+      .get(personaId, jobId) as Row | undefined;
+    return {
+      saved: Number(r?.saved) === 1,
+      hidden: Number(r?.hidden) === 1,
+      applied: Number(r?.applied) === 1,
+    };
   }
 
   // ---- listing ----
@@ -315,7 +441,9 @@ export class Store {
     if (view === "applied") where.push("s.applied = 1");
     if (view === "hidden") where.push("s.hidden = 1");
     if (query.q) {
-      where.push("(j.title LIKE ? OR j.company LIKE ? OR j.description LIKE ? OR j.location LIKE ?)");
+      where.push(
+        "(j.title LIKE ? OR j.company LIKE ? OR j.description LIKE ? OR j.location LIKE ?)",
+      );
       const like = `%${query.q}%`;
       args.push(like, like, like, like);
     }
@@ -342,11 +470,15 @@ export class Store {
     }
     const from = `FROM matches m JOIN jobs j ON j.id = m.job_id
       LEFT JOIN job_state s ON s.persona_id = m.persona_id AND s.job_id = m.job_id WHERE ${where.join(" AND ")}`;
-    const total = Number((this.db.prepare(`SELECT COUNT(*) AS n ${from}`).get(...args) as Row).n);
+    const total = Number(
+      (this.db.prepare(`SELECT COUNT(*) AS n ${from}`).get(...args) as Row).n,
+    );
     const limit = Math.min(Math.max(query.limit ?? 50, 1), 200);
     const offset = Math.max(query.offset ?? 0, 0);
     const rows = this.db
-      .prepare(`SELECT j.*, m.keywords AS matched, s.saved, s.hidden, s.applied ${from} ORDER BY j.posted_at DESC, j.id LIMIT ? OFFSET ?`)
+      .prepare(
+        `SELECT j.*, m.keywords AS matched, s.saved, s.hidden, s.applied ${from} ORDER BY j.posted_at DESC, j.id LIMIT ? OFFSET ?`,
+      )
       .all(...args, limit, offset) as Row[];
     return {
       total,
@@ -361,11 +493,23 @@ export class Store {
   }
 
   /** Sources and keyword counts for the filter menus. */
-  facets(personaId: number): { sources: string[]; keywords: Record<string, number> } {
-    const sources = (this.db.prepare("SELECT DISTINCT j.source FROM matches m JOIN jobs j ON j.id = m.job_id WHERE m.persona_id = ? ORDER BY 1").all(personaId) as Row[]).map((r) => String(r.source));
+  facets(personaId: number): {
+    sources: string[];
+    keywords: Record<string, number>;
+  } {
+    const sources = (
+      this.db
+        .prepare(
+          "SELECT DISTINCT j.source FROM matches m JOIN jobs j ON j.id = m.job_id WHERE m.persona_id = ? ORDER BY 1",
+        )
+        .all(personaId) as Row[]
+    ).map((r) => String(r.source));
     const keywords: Record<string, number> = {};
-    for (const r of this.db.prepare("SELECT keywords FROM matches WHERE persona_id = ?").all(personaId) as Row[]) {
-      for (const k of JSON.parse(String(r.keywords)) as string[]) keywords[k] = (keywords[k] ?? 0) + 1;
+    for (const r of this.db
+      .prepare("SELECT keywords FROM matches WHERE persona_id = ?")
+      .all(personaId) as Row[]) {
+      for (const k of JSON.parse(String(r.keywords)) as string[])
+        keywords[k] = (keywords[k] ?? 0) + 1;
     }
     return { sources, keywords };
   }
@@ -374,17 +518,25 @@ export class Store {
 
   getSettings(): Settings {
     const out: Settings = { ...DEFAULT_SETTINGS };
-    for (const r of this.db.prepare("SELECT key, value FROM settings").all() as Row[]) {
+    for (const r of this.db
+      .prepare("SELECT key, value FROM settings")
+      .all() as Row[]) {
       const key = String(r.key) as keyof Settings;
-      if (key in out) (out as unknown as Record<string, unknown>)[key] = JSON.parse(String(r.value));
+      if (key in out)
+        (out as unknown as Record<string, unknown>)[key] = JSON.parse(
+          String(r.value),
+        );
     }
     return out;
   }
 
   saveSettings(patch: Partial<Settings>): Settings {
-    const stmt = this.db.prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value");
+    const stmt = this.db.prepare(
+      "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+    );
     for (const [k, v] of Object.entries(patch)) {
-      if (k in DEFAULT_SETTINGS && v !== undefined) stmt.run(k, JSON.stringify(v));
+      if (k in DEFAULT_SETTINGS && v !== undefined)
+        stmt.run(k, JSON.stringify(v));
     }
     return this.getSettings();
   }
@@ -392,17 +544,39 @@ export class Store {
   // ---- runs ----
 
   startRun(source: string, now = new Date()): number {
-    return Number(this.db.prepare("INSERT INTO runs (started_at, source) VALUES (?, ?)").run(now.toISOString(), source).lastInsertRowid);
+    return Number(
+      this.db
+        .prepare("INSERT INTO runs (started_at, source) VALUES (?, ?)")
+        .run(now.toISOString(), source).lastInsertRowid,
+    );
   }
 
-  finishRun(id: number, fetched: number, added: number, error: string | null, now = new Date()): void {
-    this.db.prepare("UPDATE runs SET finished_at = ?, fetched = ?, added = ?, error = ? WHERE id = ?").run(now.toISOString(), fetched, added, error, id);
-    this.db.prepare("DELETE FROM runs WHERE id NOT IN (SELECT id FROM runs ORDER BY id DESC LIMIT 500)").run();
+  finishRun(
+    id: number,
+    fetched: number,
+    added: number,
+    error: string | null,
+    now = new Date(),
+  ): void {
+    this.db
+      .prepare(
+        "UPDATE runs SET finished_at = ?, fetched = ?, added = ?, error = ? WHERE id = ?",
+      )
+      .run(now.toISOString(), fetched, added, error, id);
+    this.db
+      .prepare(
+        "DELETE FROM runs WHERE id NOT IN (SELECT id FROM runs ORDER BY id DESC LIMIT 500)",
+      )
+      .run();
   }
 
   /** The latest run of each source. */
   lastRuns(): RunRecord[] {
-    const rows = this.db.prepare("SELECT * FROM runs WHERE id IN (SELECT MAX(id) FROM runs GROUP BY source) ORDER BY source").all() as Row[];
+    const rows = this.db
+      .prepare(
+        "SELECT * FROM runs WHERE id IN (SELECT MAX(id) FROM runs GROUP BY source) ORDER BY source",
+      )
+      .all() as Row[];
     return rows.map((r) => ({
       id: Number(r.id),
       startedAt: String(r.started_at),

@@ -1,7 +1,22 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { adzunaWords, parseAdzuna, parseArbeitnow, parseAshby, parseGreenhouse, parseLever, parseRemotive, parseWorkingNomads } from "../src/sources/apis.ts";
-import { parseBestJobsDetail, parseBestJobsList, parseEJobsCities, parseEJobsDetail, parseEJobsList } from "../src/sources/romania.ts";
+import {
+  adzunaWords,
+  parseAdzuna,
+  parseArbeitnow,
+  parseAshby,
+  parseGreenhouse,
+  parseLever,
+  parseRemotive,
+  parseWorkingNomads,
+} from "../src/sources/apis.ts";
+import {
+  parseBestJobsDetail,
+  parseBestJobsList,
+  parseEJobsCities,
+  parseEJobsDetail,
+  parseEJobsList,
+} from "../src/sources/romania.ts";
 import * as S from "./fixtures/samples.ts";
 
 const NOW = new Date("2026-12-16T12:00:00Z");
@@ -59,9 +74,16 @@ test("Adzuna", () => {
 });
 
 test("eJobs list and detail", () => {
-  const [e] = parseEJobsList(S.EJOBS_LIST, parseEJobsCities(S.EJOBS_CITIES), NOW);
+  const [e] = parseEJobsList(
+    S.EJOBS_LIST,
+    parseEJobsCities(S.EJOBS_CITIES),
+    NOW,
+  );
   assert.equal(e?.location, "Timișoara");
-  assert.equal(e?.url, "https://www.ejobs.ro/user/locuri-de-munca/specialist-logistica/77");
+  assert.equal(
+    e?.url,
+    "https://www.ejobs.ro/user/locuri-de-munca/specialist-logistica/77",
+  );
   const d = parseEJobsDetail(S.EJOBS_DETAIL);
   assert.equal(d.description, "Coordonare transport, SAP.");
   assert.equal(d.remote, true);
@@ -71,5 +93,8 @@ test("BestJobs list and detail", () => {
   const { jobs } = parseBestJobsList(S.BESTJOBS_LIST, NOW);
   assert.equal(jobs[0]?.url, "https://www.bestjobs.eu/loc-de-munca/buyer-900");
   assert.equal(jobs[0]?.postedAt, NOW.toISOString());
-  assert.equal(parseBestJobsDetail(S.BESTJOBS_DETAIL), "Procurement and logistics.");
+  assert.equal(
+    parseBestJobsDetail(S.BESTJOBS_DETAIL),
+    "Procurement and logistics.",
+  );
 });

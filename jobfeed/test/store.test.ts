@@ -4,10 +4,22 @@ import { DEFAULT_PERSONA, Store } from "../src/store.ts";
 import type { JobInput } from "../src/types.ts";
 
 const NOW = new Date("2026-12-16T12:00:00Z");
-const daysAgo = (n: number) => new Date(NOW.getTime() - n * 86_400_000).toISOString();
+const daysAgo = (n: number) =>
+  new Date(NOW.getTime() - n * 86_400_000).toISOString();
 
 function job(id: string, p: Partial<JobInput> = {}): JobInput {
-  return { source: "t", sourceId: id, title: `AI Engineer ${id}`, company: "Acme", location: "Bucharest, Romania", remote: false, url: `https://x/${id}`, description: "", postedAt: daysAgo(1), ...p };
+  return {
+    source: "t",
+    sourceId: id,
+    title: `AI Engineer ${id}`,
+    company: "Acme",
+    location: "Bucharest, Romania",
+    remote: false,
+    url: `https://x/${id}`,
+    description: "",
+    postedAt: daysAgo(1),
+    ...p,
+  };
 }
 
 test("persona 1 is prefilled on first start, once", () => {
@@ -23,7 +35,10 @@ test("persona 1 is prefilled on first start, once", () => {
 test("same job from two sources is stored once", () => {
   const s = new Store(":memory:");
   assert.equal(s.upsertJob(job("1", { company: "Acme Inc." })), "added");
-  assert.equal(s.upsertJob({ ...job("1", { company: "ACME" }), source: "other" }), "seen");
+  assert.equal(
+    s.upsertJob({ ...job("1", { company: "ACME" }), source: "other" }),
+    "seen",
+  );
   assert.equal(s.upsertJob(job("1")), "seen");
   assert.equal(s.countJobs(), 1);
 });
@@ -32,18 +47,42 @@ test("editing a persona re-applies it to stored jobs and deletes nothing (A-03)"
   const s = new Store(":memory:");
   s.upsertJob(job("1", { title: "AI Engineer" }));
   s.upsertJob(job("2", { title: "Freight Forwarding Specialist" }));
-  const p = s.createPersona({ name: "P", keywords: ["AI"], excludes: [], places: ["Romania"], remote: false });
-  assert.deepEqual(s.listJobs({ personaId: p.id }).jobs.map((j) => j.sourceId), ["1"]);
+  const p = s.createPersona({
+    name: "P",
+    keywords: ["AI"],
+    excludes: [],
+    places: ["Romania"],
+    remote: false,
+  });
+  assert.deepEqual(
+    s.listJobs({ personaId: p.id }).jobs.map((j) => j.sourceId),
+    ["1"],
+  );
   s.updatePersona(p.id, { ...p, keywords: ["freight forwarding"] });
-  assert.deepEqual(s.listJobs({ personaId: p.id }).jobs.map((j) => j.sourceId), ["2"]);
+  assert.deepEqual(
+    s.listJobs({ personaId: p.id }).jobs.map((j) => j.sourceId),
+    ["2"],
+  );
   assert.equal(s.countJobs(), 2);
 });
 
 test("save, hide and applied are kept per persona", () => {
   const s = new Store(":memory:");
   s.upsertJob(job("1"));
-  const a = s.createPersona({ name: "A", keywords: ["AI"], excludes: [], places: ["Romania"], remote: false });
-  const b = s.createPersona({ name: "B", keywords: ["AI"], excludes: [], places: ["Romania"], remote: false });
+  const a = s.createPersona({
+    name: "A",
+    keywords: ["AI"],
+    excludes: [],
+    places: ["Romania"],
+    remote: false,
+  });
+  const b = s.createPersona({
+    name: "B",
+    keywords: ["AI"],
+    excludes: [],
+    places: ["Romania"],
+    remote: false,
+  });
   s.setState(a.id, "t:1", { hidden: true });
   s.setState(b.id, "t:1", { saved: true });
   assert.equal(s.listJobs({ personaId: a.id }).total, 0);
@@ -55,10 +94,28 @@ test("save, hide and applied are kept per persona", () => {
 
 test("filters: text, keyword, place, source, age, since", () => {
   const s = new Store(":memory:");
-  s.upsertJob(job("1", { title: "AI Engineer", postedAt: daysAgo(1) }), new Date("2026-12-16T10:00:00Z"));
-  s.upsertJob(job("2", { title: "SAP Consultant", source: "u", location: "Cluj, Romania", postedAt: daysAgo(10) }), new Date("2026-12-16T11:00:00Z"));
-  const p = s.createPersona({ name: "P", keywords: ["AI", "SAP"], excludes: [], places: ["Romania"], remote: false });
-  const ids = (q: object) => s.listJobs({ personaId: p.id, now: NOW, ...q }).jobs.map((j) => j.sourceId);
+  s.upsertJob(
+    job("1", { title: "AI Engineer", postedAt: daysAgo(1) }),
+    new Date("2026-12-16T10:00:00Z"),
+  );
+  s.upsertJob(
+    job("2", {
+      title: "SAP Consultant",
+      source: "u",
+      location: "Cluj, Romania",
+      postedAt: daysAgo(10),
+    }),
+    new Date("2026-12-16T11:00:00Z"),
+  );
+  const p = s.createPersona({
+    name: "P",
+    keywords: ["AI", "SAP"],
+    excludes: [],
+    places: ["Romania"],
+    remote: false,
+  });
+  const ids = (q: object) =>
+    s.listJobs({ personaId: p.id, now: NOW, ...q }).jobs.map((j) => j.sourceId);
   assert.deepEqual(ids({ q: "consultant" }), ["2"]);
   assert.deepEqual(ids({ keyword: "AI" }), ["1"]);
   assert.deepEqual(ids({ place: "cluj" }), ["2"]);
@@ -74,7 +131,13 @@ test("prune removes jobs older than 45 days unless saved or applied (A-06)", () 
   s.upsertJob(job("saved", { postedAt: daysAgo(50) }));
   s.upsertJob(job("applied", { postedAt: daysAgo(60) }));
   s.upsertJob(job("fresh", { postedAt: daysAgo(44) }));
-  const p = s.createPersona({ name: "P", keywords: ["AI"], excludes: [], places: ["Romania"], remote: false });
+  const p = s.createPersona({
+    name: "P",
+    keywords: ["AI"],
+    excludes: [],
+    places: ["Romania"],
+    remote: false,
+  });
   s.setState(p.id, "t:saved", { saved: true });
   s.setState(p.id, "t:applied", { applied: true });
   assert.equal(s.prune(NOW), 1);

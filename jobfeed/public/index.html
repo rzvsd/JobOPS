@@ -1,1 +1,126 @@
-<!doctype html><title>Job Feed</title>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Job Feed</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%230f766e'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="bar">
+    <div class="brand">Job Feed</div>
+    <nav class="tabs" aria-label="Views">
+      <button data-view="feed" class="tab active">Feed</button>
+      <button data-view="personas" class="tab">Personas</button>
+      <button data-view="settings" class="tab">Settings</button>
+    </nav>
+    <label class="persona-pick">Persona
+      <select id="persona"></select>
+    </label>
+  </header>
+
+  <main>
+    <section id="view-feed" class="view">
+      <form id="filters" class="filters" autocomplete="off">
+        <input type="search" name="q" placeholder="Search title, company, text…" aria-label="Search">
+        <select name="keyword" aria-label="Keyword"><option value="">Any keyword</option></select>
+        <input type="text" name="place" placeholder="Place (e.g. Dubai)" aria-label="Place">
+        <select name="source" aria-label="Source"><option value="">Any source</option></select>
+        <select name="days" aria-label="Posted within">
+          <option value="">Any age</option>
+          <option value="1">Last 24 hours</option>
+          <option value="3">Last 3 days</option>
+          <option value="7">Last 7 days</option>
+          <option value="14">Last 14 days</option>
+        </select>
+        <div class="segmented" role="group" aria-label="Show">
+          <button type="button" data-show="all" class="on">All</button>
+          <button type="button" data-show="new">New</button>
+          <button type="button" data-show="saved">Saved</button>
+          <button type="button" data-show="applied">Applied</button>
+          <button type="button" data-show="hidden">Hidden</button>
+        </div>
+      </form>
+      <div class="summary"><span id="count"></span><span id="status" class="muted"></span></div>
+      <ol id="jobs" class="jobs"></ol>
+      <div class="more"><button id="more" class="btn" hidden>Show more</button></div>
+    </section>
+
+    <section id="view-personas" class="view" hidden>
+      <div class="two-col">
+        <aside>
+          <h2>Personas</h2>
+          <ul id="persona-list" class="plain-list"></ul>
+          <button id="persona-new" class="btn">+ New persona</button>
+        </aside>
+        <form id="persona-form" class="card form">
+          <h2 id="persona-form-title">Edit persona</h2>
+          <label>Name <input name="name" required maxlength="80"></label>
+          <label>Keywords <span class="hint">comma separated; a job needs at least one in its title or description</span>
+            <textarea name="keywords" rows="3" required></textarea></label>
+          <label>Exclude words <span class="hint">a job with one of these in its title is dropped</span>
+            <textarea name="excludes" rows="2"></textarea></label>
+          <label>Places <span class="hint">countries, cities or regions: EU, EMEA, UK, US, UAE… “remote EMEA” = remote jobs only</span>
+            <textarea name="places" rows="2"></textarea></label>
+          <label class="check"><input type="checkbox" name="remote"> Accept remote jobs</label>
+          <div class="row">
+            <button class="btn primary" type="submit">Save</button>
+            <button class="btn danger" type="button" id="persona-delete">Delete</button>
+            <span id="persona-msg" class="muted" role="status"></span>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section id="view-settings" class="view" hidden>
+      <form id="settings-form" class="card form">
+        <h2>Sources</h2>
+        <fieldset>
+          <legend>Adzuna (EU + US)</legend>
+          <p class="hint">Free key from <a href="https://developer.adzuna.com/" target="_blank" rel="noopener noreferrer">developer.adzuna.com</a>. Adzuna stays off until both are saved.</p>
+          <label>App ID <input name="adzunaAppId" autocomplete="off"></label>
+          <label>App key <input name="adzunaAppKey" type="password" autocomplete="off" placeholder="(not set)"></label>
+          <button class="btn" type="button" id="adzuna-clear">Remove key</button>
+        </fieldset>
+        <fieldset>
+          <legend>Company career boards</legend>
+          <p class="hint">The name in the board's address, comma separated. Example: boards.greenhouse.io/<b>anthropic</b>, jobs.lever.co/<b>palantir</b>, jobs.ashbyhq.com/<b>openai</b>.</p>
+          <label>Greenhouse <textarea name="greenhouseBoards" rows="2"></textarea></label>
+          <label>Lever <textarea name="leverCompanies" rows="2"></textarea></label>
+          <label>Ashby <textarea name="ashbyBoards" rows="2"></textarea></label>
+        </fieldset>
+        <div class="row">
+          <button class="btn primary" type="submit">Save</button>
+          <span id="settings-msg" class="muted" role="status"></span>
+        </div>
+      </form>
+      <div class="card">
+        <div class="row space"><h2>Collect runs</h2><button id="run-now" class="btn">Run now</button></div>
+        <p id="run-info" class="muted"></p>
+        <table class="runs"><thead><tr><th>Source</th><th>Last run</th><th>Found</th><th>New</th><th>Problem</th></tr></thead><tbody id="runs"></tbody></table>
+      </div>
+    </section>
+  </main>
+
+  <template id="job-tpl">
+    <li class="job">
+      <div class="job-head">
+        <button class="job-title" type="button" aria-expanded="false"></button>
+        <span class="badge new" hidden>NEW</span>
+      </div>
+      <div class="meta"></div>
+      <div class="chips"></div>
+      <div class="desc" hidden></div>
+      <div class="actions">
+        <a class="btn primary apply" target="_blank" rel="noopener noreferrer">Apply ↗</a>
+        <button type="button" class="btn toggle" data-flag="saved">Save</button>
+        <button type="button" class="btn toggle" data-flag="applied">Applied</button>
+        <button type="button" class="btn toggle" data-flag="hidden">Hide</button>
+      </div>
+    </li>
+  </template>
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

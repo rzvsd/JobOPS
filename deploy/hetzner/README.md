@@ -21,3 +21,11 @@ The image is built by `.github/workflows/server-image.yml` on every push to `mai
 `jobops-update.timer` checks every 5 minutes. When GitHub has published a new image it downloads it and restarts the container, which takes about a minute. Data in `/opt/jobops/data` is kept.
 
 Run an update now: `systemctl start jobops-update`. Logs: `journalctl -u jobops-update -n 50` and `docker logs job-ops --tail 100`.
+
+## Job feed (port 3011)
+
+The same update timer also runs the job feed (`jobfeed/`, see `jobfeed/README.md`): it starts
+`deploy/jobfeed/compose.yml` (stock `node:22-alpine`, code from `/opt/jobops/jobfeed`, data in
+`/opt/jobfeed-data`) and recreates it when the feed's code changes. It is its own compose project, so JobOps
+updates never remove it. Open `http://100.89.63.96:3011` over Tailscale. Check it with `docker ps --filter name=jobfeed`
+and `docker logs --tail 50 jobfeed`.

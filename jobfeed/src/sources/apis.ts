@@ -1,8 +1,18 @@
 import { htmlToText, toIso } from "../text.ts";
 import type { JobInput } from "../types.ts";
-import { asArray, asRecord, asString, fetchJson, type Source, type SourceContext } from "./common.ts";
+import {
+  asArray,
+  asRecord,
+  asString,
+  fetchJson,
+  type Source,
+  type SourceContext,
+} from "./common.ts";
 
-function post(p: Omit<JobInput, "postedAt"> & { postedAt: string | null }, now: Date): JobInput | null {
+function post(
+  p: Omit<JobInput, "postedAt"> & { postedAt: string | null },
+  now: Date,
+): JobInput | null {
   if (!p.sourceId || !p.title || !p.url) return null;
   return { ...p, postedAt: p.postedAt ?? now.toISOString() };
 }
@@ -39,7 +49,10 @@ export const arbeitnow: Source = {
   async fetch(ctx) {
     const out: JobInput[] = [];
     for (let page = 1; page <= 5; page++) {
-      const json = await fetchJson(ctx, `https://www.arbeitnow.com/api/job-board-api?page=${page}`);
+      const json = await fetchJson(
+        ctx,
+        `https://www.arbeitnow.com/api/job-board-api?page=${page}`,
+      );
       const jobs = parseArbeitnow(json, ctx.now);
       out.push(...jobs);
       if (jobs.length === 0 || !asRecord(asRecord(json)?.links)?.next) break;
@@ -76,7 +89,10 @@ export const remotive: Source = {
   minIntervalHours: 6,
   enabled: () => true,
   async fetch(ctx) {
-    return parseRemotive(await fetchJson(ctx, "https://remotive.com/api/remote-jobs"), ctx.now);
+    return parseRemotive(
+      await fetchJson(ctx, "https://remotive.com/api/remote-jobs"),
+      ctx.now,
+    );
   },
 };
 
@@ -109,12 +125,19 @@ export const workingNomads: Source = {
   minIntervalHours: 2,
   enabled: () => true,
   async fetch(ctx) {
-    return parseWorkingNomads(await fetchJson(ctx, "https://www.workingnomads.com/api/exposed_jobs/"), ctx.now);
+    return parseWorkingNomads(
+      await fetchJson(ctx, "https://www.workingnomads.com/api/exposed_jobs/"),
+      ctx.now,
+    );
   },
 };
 
 // ---- Greenhouse company boards ----
-export function parseGreenhouse(json: unknown, board: string, now: Date): JobInput[] {
+export function parseGreenhouse(
+  json: unknown,
+  board: string,
+  now: Date,
+): JobInput[] {
   return asArray(asRecord(json)?.jobs).flatMap((raw) => {
     const r = asRecord(raw);
     if (!r) return [];
@@ -137,12 +160,19 @@ export function parseGreenhouse(json: unknown, board: string, now: Date): JobInp
 }
 
 // ---- Lever company boards ----
-export function parseLever(json: unknown, company: string, now: Date): JobInput[] {
+export function parseLever(
+  json: unknown,
+  company: string,
+  now: Date,
+): JobInput[] {
   return asArray(json).flatMap((raw) => {
     const r = asRecord(raw);
     if (!r) return [];
     const cat = asRecord(r.categories);
-    const locs = [asString(cat?.location), ...asArray(cat?.allLocations).map(asString)].filter(Boolean);
+    const locs = [
+      asString(cat?.location),
+      ...asArray(cat?.allLocations).map(asString),
+    ].filter(Boolean);
     const country = asString(r.country);
     const job = post(
       {
@@ -153,7 +183,13 @@ export function parseLever(json: unknown, company: string, now: Date): JobInput[
         location: [...new Set(locs)].join(" | "),
         remote: asString(r.workplaceType) === "remote",
         url: asString(r.hostedUrl),
-        description: [asString(r.openingPlain), asString(r.descriptionBodyPlain) || asString(r.descriptionPlain), asString(r.additionalPlain)].filter(Boolean).join("\n\n"),
+        description: [
+          asString(r.openingPlain),
+          asString(r.descriptionBodyPlain) || asString(r.descriptionPlain),
+          asString(r.additionalPlain),
+        ]
+          .filter(Boolean)
+          .join("\n\n"),
         postedAt: toIso(r.createdAt),
         countryHint: country || undefined,
       },
@@ -164,22 +200,34 @@ export function parseLever(json: unknown, company: string, now: Date): JobInput[
 }
 
 // ---- Ashby company boards ----
-export function parseAshby(json: unknown, board: string, now: Date): JobInput[] {
+export function parseAshby(
+  json: unknown,
+  board: string,
+  now: Date,
+): JobInput[] {
   return asArray(asRecord(json)?.jobs).flatMap((raw) => {
     const r = asRecord(raw);
     if (!r || r.isListed === false) return [];
     const addr = asRecord(asRecord(r.address)?.postalAddress);
-    const secondary = asArray(r.secondaryLocations).map((l) => asString(asRecord(l)?.location));
+    const secondary = asArray(r.secondaryLocations).map((l) =>
+      asString(asRecord(l)?.location),
+    );
     const job = post(
       {
         source: "ashby",
         sourceId: `${board}-${asString(r.id)}`,
         title: asString(r.title),
         company: board,
-        location: [asString(r.location), ...secondary].filter(Boolean).join(" | "),
-        remote: r.isRemote === true || asString(r.workplaceType).toLowerCase() === "remote",
+        location: [asString(r.location), ...secondary]
+          .filter(Boolean)
+          .join(" | "),
+        remote:
+          r.isRemote === true ||
+          asString(r.workplaceType).toLowerCase() === "remote",
         url: asString(r.jobUrl),
-        description: asString(r.descriptionPlain) || htmlToText(asString(r.descriptionHtml)),
+        description:
+          asString(r.descriptionPlain) ||
+          htmlToText(asString(r.descriptionHtml)),
         postedAt: toIso(r.publishedAt),
         countryHint: asString(addr?.addressCountry) || undefined,
       },
@@ -189,7 +237,11 @@ export function parseAshby(json: unknown, board: string, now: Date): JobInput[] 
   });
 }
 
-async function eachBoard(_ctx: SourceContext, boards: string[], one: (b: string) => Promise<JobInput[]>): Promise<JobInput[]> {
+async function eachBoard(
+  _ctx: SourceContext,
+  boards: string[],
+  one: (b: string) => Promise<JobInput[]>,
+): Promise<JobInput[]> {
   const out: JobInput[] = [];
   const errors: string[] = [];
   for (const b of boards) {
@@ -199,8 +251,10 @@ async function eachBoard(_ctx: SourceContext, boards: string[], one: (b: string)
       errors.push(`${b}: ${(err as Error).message}`);
     }
   }
-  if (errors.length && out.length === 0 && boards.length > 0) throw new Error(errors.join("; "));
-  if (errors.length) (out as JobInput[] & { warnings?: string[] }).warnings = errors;
+  if (errors.length && out.length === 0 && boards.length > 0)
+    throw new Error(errors.join("; "));
+  if (errors.length)
+    (out as JobInput[] & { warnings?: string[] }).warnings = errors;
   return out;
 }
 
@@ -210,7 +264,14 @@ export const greenhouse: Source = {
   enabled: (ctx) => ctx.settings.greenhouseBoards.length > 0,
   fetch: (ctx) =>
     eachBoard(ctx, ctx.settings.greenhouseBoards, async (b) =>
-      parseGreenhouse(await fetchJson(ctx, `https://boards-api.greenhouse.io/v1/boards/${encodeURIComponent(b)}/jobs?content=true`), b, ctx.now),
+      parseGreenhouse(
+        await fetchJson(
+          ctx,
+          `https://boards-api.greenhouse.io/v1/boards/${encodeURIComponent(b)}/jobs?content=true`,
+        ),
+        b,
+        ctx.now,
+      ),
     ),
 };
 
@@ -220,7 +281,14 @@ export const lever: Source = {
   enabled: (ctx) => ctx.settings.leverCompanies.length > 0,
   fetch: (ctx) =>
     eachBoard(ctx, ctx.settings.leverCompanies, async (c) =>
-      parseLever(await fetchJson(ctx, `https://api.lever.co/v0/postings/${encodeURIComponent(c)}?mode=json`), c, ctx.now),
+      parseLever(
+        await fetchJson(
+          ctx,
+          `https://api.lever.co/v0/postings/${encodeURIComponent(c)}?mode=json`,
+        ),
+        c,
+        ctx.now,
+      ),
     ),
 };
 
@@ -230,7 +298,14 @@ export const ashby: Source = {
   enabled: (ctx) => ctx.settings.ashbyBoards.length > 0,
   fetch: (ctx) =>
     eachBoard(ctx, ctx.settings.ashbyBoards, async (b) =>
-      parseAshby(await fetchJson(ctx, `https://api.ashbyhq.com/posting-api/job-board/${encodeURIComponent(b)}`), b, ctx.now),
+      parseAshby(
+        await fetchJson(
+          ctx,
+          `https://api.ashbyhq.com/posting-api/job-board/${encodeURIComponent(b)}`,
+        ),
+        b,
+        ctx.now,
+      ),
     ),
 };
 
@@ -249,7 +324,11 @@ export const ADZUNA_COUNTRIES: Record<string, string> = {
   ch: "Switzerland",
 };
 
-export function parseAdzuna(json: unknown, country: string, now: Date): JobInput[] {
+export function parseAdzuna(
+  json: unknown,
+  country: string,
+  now: Date,
+): JobInput[] {
   return asArray(asRecord(json)?.results).flatMap((raw) => {
     const r = asRecord(raw);
     if (!r) return [];
@@ -260,7 +339,9 @@ export function parseAdzuna(json: unknown, country: string, now: Date): JobInput
         title: htmlToText(asString(r.title)),
         company: asString(asRecord(r.company)?.display_name),
         location: asString(asRecord(r.location)?.display_name),
-        remote: /remote/i.test(`${asString(r.title)} ${asString(asRecord(r.location)?.display_name)}`),
+        remote: /remote/i.test(
+          `${asString(r.title)} ${asString(asRecord(r.location)?.display_name)}`,
+        ),
         url: asString(r.redirect_url),
         description: htmlToText(asString(r.description)),
         postedAt: toIso(r.created),
@@ -284,12 +365,16 @@ export function adzunaWords(keywords: string[]): string {
 export const adzuna: Source = {
   name: "adzuna",
   minIntervalHours: 6,
-  enabled: (ctx) => Boolean(ctx.settings.adzunaAppId && ctx.settings.adzunaAppKey) && ctx.keywords.length > 0,
+  enabled: (ctx) =>
+    Boolean(ctx.settings.adzunaAppId && ctx.settings.adzunaAppKey) &&
+    ctx.keywords.length > 0,
   fetch: (ctx) =>
     eachBoard(ctx, Object.keys(ADZUNA_COUNTRIES), async (country) => {
       const out: JobInput[] = [];
       for (let page = 1; page <= 2; page++) {
-        const u = new URL(`https://api.adzuna.com/v1/api/jobs/${country}/search/${page}`);
+        const u = new URL(
+          `https://api.adzuna.com/v1/api/jobs/${country}/search/${page}`,
+        );
         u.searchParams.set("app_id", ctx.settings.adzunaAppId);
         u.searchParams.set("app_key", ctx.settings.adzunaAppKey);
         u.searchParams.set("results_per_page", "50");
@@ -297,7 +382,11 @@ export const adzuna: Source = {
         u.searchParams.set("sort_by", "date");
         u.searchParams.set("what_or", adzunaWords(ctx.keywords));
         u.searchParams.set("content-type", "application/json");
-        const jobs = parseAdzuna(await fetchJson(ctx, u.toString()), country, ctx.now);
+        const jobs = parseAdzuna(
+          await fetchJson(ctx, u.toString()),
+          country,
+          ctx.now,
+        );
         out.push(...jobs);
         if (jobs.length < 50) break;
       }

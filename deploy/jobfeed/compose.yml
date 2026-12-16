@@ -1,0 +1,29 @@
+# Job feed (jobfeed/). Runs the code from this checkout in the stock Node image:
+# no image build, no npm install. Started and restarted by deploy/hetzner/update.sh.
+# Own compose project ("jobfeed"), so JobOps' `up --remove-orphans` never touches it.
+name: jobfeed
+
+services:
+  jobfeed:
+    image: node:22-alpine
+    container_name: jobfeed
+    restart: unless-stopped
+    working_dir: /app
+    command: ["node", "--disable-warning=ExperimentalWarning", "src/server.ts"]
+    environment:
+      - PORT=3011
+      - DATA_DIR=/data
+      - TZ=Europe/Bucharest
+    volumes:
+      - ../../jobfeed:/app:ro
+      - /opt/jobfeed-data:/data
+    ports:
+      # Reached over Tailscale (http://100.89.63.96:3011); the Hetzner cloud
+      # firewall keeps it off the public internet, like JobOps on 3005.
+      - "3011:3011"
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3011/healthz"]
+      interval: 60s
+      timeout: 5s
+      retries: 3

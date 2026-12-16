@@ -1,4 +1,8 @@
-import { makeFetchText, type Source, type SourceContext } from "./sources/common.ts";
+import {
+  makeFetchText,
+  type Source,
+  type SourceContext,
+} from "./sources/common.ts";
 import { SOURCES } from "./sources/index.ts";
 import type { Store } from "./store.ts";
 
@@ -29,7 +33,10 @@ export function isCollecting(): boolean {
 }
 
 /** One collect run. A second call while one is running waits for that run instead of starting another. */
-export function runCollect(store: Store, opts: CollectOptions = {}): Promise<SourceSummary[]> {
+export function runCollect(
+  store: Store,
+  opts: CollectOptions = {},
+): Promise<SourceSummary[]> {
   if (!running) {
     running = collectOnce(store, opts).finally(() => {
       running = null;
@@ -38,11 +45,25 @@ export function runCollect(store: Store, opts: CollectOptions = {}): Promise<Sou
   return running;
 }
 
-async function collectOnce(store: Store, opts: CollectOptions): Promise<SourceSummary[]> {
+async function collectOnce(
+  store: Store,
+  opts: CollectOptions,
+): Promise<SourceSummary[]> {
   const now = opts.now ?? new Date();
   const log = opts.log ?? (() => {});
-  const keywords = [...new Set(store.listPersonas().flatMap((p) => p.keywords.map((k) => k.trim()).filter(Boolean)))];
-  const ctx: SourceContext = { keywords, settings: store.getSettings(), now, fetchText: opts.fetchText ?? makeFetchText() };
+  const keywords = [
+    ...new Set(
+      store
+        .listPersonas()
+        .flatMap((p) => p.keywords.map((k) => k.trim()).filter(Boolean)),
+    ),
+  ];
+  const ctx: SourceContext = {
+    keywords,
+    settings: store.getSettings(),
+    now,
+    fetchText: opts.fetchText ?? makeFetchText(),
+  };
   const freshFrom = now.getTime() - FRESH_DAYS * 24 * HOUR;
   const out: SourceSummary[] = [];
 
@@ -52,8 +73,18 @@ async function collectOnce(store: Store, opts: CollectOptions): Promise<SourceSu
       continue;
     }
     const last = store.lastRunStart(source.name);
-    if (!opts.force && last && now.getTime() - Date.parse(last) < source.minIntervalHours * HOUR - 5 * 60_000) {
-      out.push({ source: source.name, fetched: 0, added: 0, skipped: "ran recently" });
+    if (
+      !opts.force &&
+      last &&
+      now.getTime() - Date.parse(last) <
+        source.minIntervalHours * HOUR - 5 * 60_000
+    ) {
+      out.push({
+        source: source.name,
+        fetched: 0,
+        added: 0,
+        skipped: "ran recently",
+      });
       continue;
     }
     const runId = store.startRun(source.name, now);
@@ -68,7 +99,8 @@ async function collectOnce(store: Store, opts: CollectOptions): Promise<SourceSu
       for (const job of jobs) {
         const posted = Date.parse(job.postedAt);
         if (Number.isNaN(posted) || posted < freshFrom) continue;
-        if (posted > now.getTime() + 24 * HOUR) job.postedAt = now.toISOString();
+        if (posted > now.getTime() + 24 * HOUR)
+          job.postedAt = now.toISOString();
         if (store.knows(job)) {
           store.upsertJob(job, now);
           continue;
@@ -80,12 +112,19 @@ async function collectOnce(store: Store, opts: CollectOptions): Promise<SourceSu
       error = (err as Error).message;
     }
     store.finishRun(runId, fetched, added, error, new Date());
-    log(`[jobfeed] ${source.name}: fetched ${fetched}, new ${added}${error ? `, error: ${error}` : ""}`);
-    out.push({ source: source.name, fetched, added, ...(error ? { error } : {}) });
+    log(
+      `${source.name}: fetched ${fetched}, new ${added}${error ? `, problem: ${error}` : ""}`,
+    );
+    out.push({
+      source: source.name,
+      fetched,
+      added,
+      ...(error ? { error } : {}),
+    });
   }
 
   const pruned = store.prune(now);
   store.rematch();
-  log(`[jobfeed] run done: ${store.countJobs()} jobs stored, ${pruned} old removed`);
+  log(`run done: ${store.countJobs()} jobs stored, ${pruned} old removed`);
   return out;
 }

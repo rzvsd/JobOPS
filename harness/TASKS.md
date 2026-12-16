@@ -7,7 +7,7 @@ Tasks with no shared `owns` files can run in parallel.
 `risk: wide (<why>)` for shared utilities, auth, schemas, public APIs and hot spots; else `normal`.
 
 ## T-01 Store, places and match rule
-- status: todo
+- status: done
 - depends: —
 - risk: wide (schema every other task reads)
 - owns: jobfeed/src/types.ts, jobfeed/src/text.ts, jobfeed/src/places.ts, jobfeed/src/match.ts, jobfeed/src/store.ts, jobfeed/test/match.test.ts, jobfeed/test/store.test.ts
@@ -15,7 +15,7 @@ Tasks with no shared `owns` files can run in parallel.
 - check: `node --test jobfeed/test/match.test.ts jobfeed/test/store.test.ts`
 
 ## T-02 Sources and collect run
-- status: todo
+- status: done (live sources unproven in sandbox; checked on first server run)
 - depends: T-01 (Store API and Job type in store.ts / types.ts)
 - risk: normal
 - owns: jobfeed/src/sources/, jobfeed/src/collect.ts, jobfeed/test/sources.test.ts, jobfeed/test/collect.test.ts, jobfeed/test/fixtures/
@@ -23,7 +23,7 @@ Tasks with no shared `owns` files can run in parallel.
 - check: `node --test jobfeed/test/sources.test.ts jobfeed/test/collect.test.ts`
 
 ## T-03 Server, API and scheduler
-- status: todo
+- status: done
 - depends: T-01 (Store API), T-02 (runCollect in collect.ts)
 - risk: normal
 - owns: jobfeed/src/server.ts, jobfeed/test/server.test.ts
@@ -31,15 +31,15 @@ Tasks with no shared `owns` files can run in parallel.
 - check: `node --test jobfeed/test/server.test.ts`
 
 ## T-04 Page: feed, personas, settings
-- status: todo
+- status: done
 - depends: T-03 (the /api routes in server.ts)
 - risk: normal
 - owns: jobfeed/public/, jobfeed/scripts/screenshot.mjs
 - proves: A-04, A-05
-- check: `node jobfeed/scripts/screenshot.mjs` exits 0 and saves feed, personas and settings screenshots to `harness/evidence/T-04/`
+- check: `node jobfeed/scripts/screenshot.mjs` exits 0 and saves feed, personas, settings and phone screenshots to `harness/evidence/T-04/`
 
 ## T-05 Deploy beside JobOps
-- status: todo
+- status: blocked (waiting for the owner to open the page on the server)
 - depends: T-03 (server entry point and PORT/DATA_DIR env)
 - risk: wide (deploy script on the shared server)
 - owns: deploy/jobfeed/, deploy/hetzner/update.sh, deploy/hetzner/README.md, jobfeed/README.md
