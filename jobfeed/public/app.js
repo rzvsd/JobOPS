@@ -323,6 +323,11 @@ async function loadSettings() {
   f.adzunaAppKey.placeholder = s.adzunaKeySet
     ? "saved (type to replace)"
     : "(not set)";
+  f.serpapiKey.value = "";
+  f.serpapiKey.placeholder = s.serpapiKeySet
+    ? "saved (type to replace)"
+    : "(not set)";
+  f.googleJobsSearches.value = s.googleJobsSearches.join("\n");
   f.greenhouseBoards.value = s.greenhouseBoards.join(", ");
   f.leverCompanies.value = s.leverCompanies.join(", ");
   f.ashbyBoards.value = s.ashbyBoards.join(", ");
@@ -337,6 +342,8 @@ $("#settings-form").addEventListener("submit", async (e) => {
       body: JSON.stringify({
         adzunaAppId: f.adzunaAppId.value,
         adzunaAppKey: f.adzunaAppKey.value,
+        serpapiKey: f.serpapiKey.value,
+        googleJobsSearches: f.googleJobsSearches.value,
         greenhouseBoards: f.greenhouseBoards.value,
         leverCompanies: f.leverCompanies.value,
         ashbyBoards: f.ashbyBoards.value,
@@ -348,6 +355,15 @@ $("#settings-form").addEventListener("submit", async (e) => {
   } catch (err) {
     $("#settings-msg").textContent = err.message;
   }
+});
+
+$("#serpapi-clear").addEventListener("click", async () => {
+  await api("/api/settings", {
+    method: "PUT",
+    body: JSON.stringify({ clearSerpapi: true }),
+  });
+  await loadSettings();
+  $("#settings-msg").textContent = "SerpApi key removed.";
 });
 
 $("#adzuna-clear").addEventListener("click", async () => {
@@ -372,7 +388,7 @@ async function loadStatus() {
     : `${s.jobs} jobs stored · next run ${next}`;
   $("#status").textContent = line;
   $("#run-info").textContent =
-    `${line}. Runs every 2 hours; Remotive and Adzuna every 6 hours (their limits).`;
+    `${line}. Runs every 2 hours; Remotive and Adzuna every 6 hours, Google Jobs once a day (their limits). Run now does not spend extra Google Jobs searches.`;
   $("#runs").replaceChildren(
     ...s.lastRuns.map((r) => {
       const tr = document.createElement("tr");

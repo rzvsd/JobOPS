@@ -7,3 +7,9 @@
   their terms forbid it.
 - Consequences: Coverage is broad for the EU, US, remote and Romania, thinner for the UAE. Each source is one
   file with one parse function tested on a saved sample, so adding a source later is small.
+
+## Amendment (2026-12-17, owner)
+- Add Google Jobs through SerpApi's `google_jobs` engine for LinkedIn / Indeed / Glassdoor coverage. The feed
+  calls SerpApi's API with the owner's free key; it never reads LinkedIn or Indeed itself. Free plan: 250
+  searches a month, so the source runs once a day, at most 8 searches (default 6, about 186 a month), and
+  "Run now" does not bypass that. Off until a key is saved in Settings.

@@ -8,6 +8,7 @@ import {
   workingNomads,
 } from "./apis.ts";
 import type { Source } from "./common.ts";
+import { googleJobs } from "./google.ts";
 import { bestjobs, ejobs } from "./romania.ts";
 
 export const SOURCES: Source[] = [
@@ -20,4 +21,5 @@ export const SOURCES: Source[] = [
   adzuna,
   ejobs,
   bestjobs,
+  googleJobs,
 ];
