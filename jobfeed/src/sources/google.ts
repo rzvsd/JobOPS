@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { toIso } from "../text.ts";
 import type { JobInput } from "../types.ts";
 import {
@@ -80,7 +81,11 @@ export function parseGoogleJobs(
     return [
       {
         source: "googlejobs",
-        sourceId: asString(r.job_id).slice(0, 200) || url,
+        // Google's job_id is long base64 JSON; hash all of it so distinct jobs never collide.
+        sourceId: createHash("sha256")
+          .update(asString(r.job_id) || url)
+          .digest("hex")
+          .slice(0, 32),
         title,
         company: asString(r.company_name),
         location,
@@ -90,7 +95,9 @@ export function parseGoogleJobs(
         description: via ? `${description}\n\nListed via ${via}` : description,
         postedAt:
           toIso(ext?.posted_at) ?? postedAgo(asString(ext?.posted_at), now),
-        countryHint: where || undefined,
+        // The search's "where" is only where the search starts; Google can return jobs
+        // elsewhere, so it only stands in when the listing has no location at all.
+        countryHint: location ? undefined : where || undefined,
       },
     ];
   });

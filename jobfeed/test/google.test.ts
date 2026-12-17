@@ -19,13 +19,49 @@ test("Google Jobs results become jobs with the first apply link", () => {
   const j = jobs[0];
   assert.equal(j?.url, "https://www.linkedin.com/jobs/view/123");
   assert.equal(j?.postedAt, "2026-12-14T12:00:00.000Z");
-  assert.equal(j?.countryHint, "Romania");
+  assert.equal(j?.countryHint, undefined);
+  assert.equal(j?.sourceId.length, 32);
   assert.match(j?.description ?? "", /• SAP TM/);
   assert.match(
     j?.description ?? "",
     /Apply on: LinkedIn, Kuehne\+Nagel Careers/,
   );
   assert.match(j?.description ?? "", /Listed via LinkedIn/);
+});
+
+test("a job outside the search country keeps its own place; long ids never collide", () => {
+  const base = (S.GOOGLE_JOBS.jobs_results[0] ?? {}) as Record<string, unknown>;
+  const longId = (city: string) =>
+    Buffer.from(
+      JSON.stringify({
+        title: "x".repeat(300),
+        company: "y".repeat(100),
+        city,
+      }),
+    ).toString("base64");
+  const json = {
+    jobs_results: [
+      { ...base, location: "Berlin, Germany", job_id: longId("Berlin") },
+      { ...base, location: "Bucharest, Romania", job_id: longId("Bucharest") },
+    ],
+  };
+  const jobs = parseGoogleJobs(json, "Romania", NOW);
+  assert.notEqual(jobs[0]?.sourceId, jobs[1]?.sourceId);
+  const s = new Store(":memory:");
+  const p = s.createPersona({
+    name: "R",
+    keywords: ["logistics"],
+    excludes: [],
+    places: ["Romania"],
+    remote: false,
+  });
+  for (const j of jobs) s.upsertJob(j, NOW);
+  s.rematch();
+  assert.equal(s.countJobs(), 2);
+  assert.deepEqual(
+    s.listJobs({ personaId: p.id }).jobs.map((j) => j.location),
+    ["Bucharest, Romania"],
+  );
 });
 
 test("search lines and posted-ago text", () => {
