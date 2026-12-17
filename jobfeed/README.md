@@ -13,7 +13,9 @@ original site. Terms: [`GLOSSARY.md`](../GLOSSARY.md). Decisions: [`docs/adr/`](
   run per source.
 
 Sources: Arbeitnow, Remotive (every 6 h), Working Nomads, Greenhouse, Lever, Ashby, Adzuna (every 6 h, needs key),
-eJobs, BestJobs. Jobs posted more than 14 days ago are not collected; jobs older than 45 days are removed unless
+eJobs, BestJobs, and Google Jobs through SerpApi (once a day, needs a free key from serpapi.com; it lists LinkedIn,
+Indeed and Glassdoor postings, so the feed sees those boards without scraping them). Run now never spends extra
+Google Jobs searches. Jobs posted more than 14 days ago are not collected; jobs older than 45 days are removed unless
 saved or applied.
 
 ## Develop

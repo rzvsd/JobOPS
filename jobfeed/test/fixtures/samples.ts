@@ -206,3 +206,34 @@ export const BESTJOBS_LIST = {
 };
 
 export const BESTJOBS_DETAIL = `<script id="__NEXT_DATA__" type="application/json">${JSON.stringify({ props: { pageProps: { job: { description: "<p>Procurement and logistics.</p>" } } } })}</script>`;
+
+export const GOOGLE_JOBS = {
+  search_metadata: { status: "Success" },
+  jobs_results: [
+    {
+      title: "Logistics Coordinator",
+      company_name: "Kuehne+Nagel",
+      location: "Bucharest, Romania",
+      via: "LinkedIn",
+      description: "Coordinate freight forwarding operations.",
+      job_highlights: [
+        { title: "Qualifications", items: ["SAP TM", "English"] },
+      ],
+      job_id: "eyJqb2JfdGl0bGUiOiJMb2dpc3RpY3MifQ==",
+      detected_extensions: {
+        posted_at: "3 days ago",
+        schedule_type: "Full-time",
+      },
+      apply_options: [
+        { title: "LinkedIn", link: "https://www.linkedin.com/jobs/view/123" },
+        {
+          title: "Kuehne+Nagel Careers",
+          link: "https://jobs.kuehne-nagel.com/123",
+        },
+      ],
+      share_link: "https://www.google.com/search?ibp=htl;jobs#htidocid=abc",
+    },
+    { title: "No link", company_name: "X", location: "Bucharest" },
+  ],
+  serpapi_pagination: { next_page_token: "tok" },
+};

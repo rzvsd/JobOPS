@@ -139,3 +139,26 @@ test("scheduler runs at boot and then on every interval (A-06)", async () => {
   s.stop();
   assert.ok(runs >= 3, `ran ${runs} times`);
 });
+
+test("settings: SerpApi key hidden, at most 8 Google searches", async () => {
+  const put = await call("/api/settings", {
+    method: "PUT",
+    body: JSON.stringify({
+      serpapiKey: "sk",
+      googleJobsSearches: "AI @ Romania\n\nlogistics @ Spain",
+    }),
+  });
+  assert.equal(put.body.serpapiKeySet, true);
+  assert.equal(put.body.serpapiKey, "");
+  assert.deepEqual(put.body.googleJobsSearches, [
+    "AI @ Romania",
+    "logistics @ Spain",
+  ]);
+  const tooMany = await call("/api/settings", {
+    method: "PUT",
+    body: JSON.stringify({
+      googleJobsSearches: Array(9).fill("AI @ X").join("\n"),
+    }),
+  });
+  assert.equal(tooMany.status, 400);
+});

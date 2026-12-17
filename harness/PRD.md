@@ -40,6 +40,7 @@ Finished = persona 1 (Razvan) sees fresh matching jobs on the page over Tailscal
 | 2026-12-16 | Run every 2 hours; deploy on Hetzner via the existing update timer; merge PRs when checks pass (standing rule 2026-12-11) | Owner (thread start + grill) |
 | 2026-12-16 | Keep JobOps and its auto-apply running untouched | Owner (thread start) |
 | 2026-12-16 | Deploy-script change (update.sh starts the feed) and a CI job for feed tests, merged without a separate card | Owner asked to build and deploy on the server (thread start 2026-12-16) and standing rule "merge PRs directly" (2026-12-11) |
+| 2026-12-17 | Add Google Jobs via SerpApi (free key, once a day, at most 8 searches) for LinkedIn coverage; ADR 0003 amended | Owner said "ja" to a daily free Google Jobs run (2026-12-17) |
 | 2026-12-16 | Feed API follows the repo contract `{ ok, data / error, meta.requestId }` and logs JSON lines | AGENTS.md standards |
 
 ## Open questions

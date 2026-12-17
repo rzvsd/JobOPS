@@ -10,6 +10,7 @@ import {
 import { extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { type CollectOptions, isCollecting, runCollect } from "./collect.ts";
+import { MAX_GOOGLE_SEARCHES } from "./sources/google.ts";
 import { type JobQuery, Store } from "./store.ts";
 import type { PersonaInput, Settings } from "./types.ts";
 
@@ -126,7 +127,13 @@ export function parsePersona(body: Record<string, unknown>): PersonaInput {
 }
 
 function publicSettings(s: Settings) {
-  return { ...s, adzunaAppKey: "", adzunaKeySet: Boolean(s.adzunaAppKey) };
+  return {
+    ...s,
+    adzunaAppKey: "",
+    adzunaKeySet: Boolean(s.adzunaAppKey),
+    serpapiKey: "",
+    serpapiKeySet: Boolean(s.serpapiKey),
+  };
 }
 
 export interface AppOptions {
@@ -224,6 +231,25 @@ export function createApp(store: Store, opts: AppOptions = {}): Server {
         patch.adzunaAppKey = body.adzunaAppKey.trim();
       if (body.clearAdzuna === true)
         Object.assign(patch, { adzunaAppId: "", adzunaAppKey: "" });
+      if (typeof body.serpapiKey === "string" && body.serpapiKey.trim())
+        patch.serpapiKey = body.serpapiKey.trim();
+      if (body.clearSerpapi === true) patch.serpapiKey = "";
+      if (body.googleJobsSearches !== undefined) {
+        const raw =
+          typeof body.googleJobsSearches === "string"
+            ? body.googleJobsSearches.split("\n")
+            : Array.isArray(body.googleJobsSearches)
+              ? body.googleJobsSearches.map(String)
+              : null;
+        if (!raw) throw new HttpError(400, "googleJobsSearches must be lines");
+        const lines = raw.map((l) => l.trim()).filter(Boolean);
+        if (lines.length > MAX_GOOGLE_SEARCHES)
+          throw new HttpError(
+            400,
+            `at most ${MAX_GOOGLE_SEARCHES} Google Jobs searches a day (free plan: 250 a month)`,
+          );
+        patch.googleJobsSearches = lines.map((l) => l.slice(0, 200));
+      }
       for (const k of [
         "greenhouseBoards",
         "leverCompanies",

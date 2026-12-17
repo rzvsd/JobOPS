@@ -41,6 +41,10 @@ export interface JobState {
 export interface Settings {
   adzunaAppId: string;
   adzunaAppKey: string;
+  /** SerpApi key for Google Jobs (free plan: 250 searches a month). */
+  serpapiKey: string;
+  /** Google Jobs searches, one per line: "what @ where". Run once a day. */
+  googleJobsSearches: string[];
   greenhouseBoards: string[];
   leverCompanies: string[];
   ashbyBoards: string[];

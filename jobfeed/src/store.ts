@@ -52,6 +52,16 @@ export const DEFAULT_PERSONA: PersonaInput = {
 export const DEFAULT_SETTINGS: Settings = {
   adzunaAppId: "",
   adzunaAppKey: "",
+  serpapiKey: "",
+  // 6 searches a day = about 186 a month, inside SerpApi's free 250.
+  googleJobsSearches: [
+    'AI OR logistics OR "supply chain" @ Romania',
+    '"freight forwarding" OR logistics OR AI @ Dubai',
+    "AI OR SAP OR Oracle OR logistics @ Germany",
+    'logistics OR "supply chain" OR AI @ United Kingdom',
+    "AI OR cloud OR logistics @ United States",
+    "logistics OR SAP OR AI @ Spain",
+  ],
   greenhouseBoards: [
     "anthropic",
     "databricks",

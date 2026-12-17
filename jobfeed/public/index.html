@@ -85,6 +85,14 @@
           <button class="btn" type="button" id="adzuna-clear">Remove key</button>
         </fieldset>
         <fieldset>
+          <legend>Google Jobs (includes LinkedIn, Indeed, Glassdoor listings)</legend>
+          <p class="hint">Free key from <a href="https://serpapi.com/users/sign_up" target="_blank" rel="noopener noreferrer">serpapi.com</a> (250 searches a month). Runs once a day, one search per line, so keep it to 8 lines or fewer. Off until a key is saved.</p>
+          <label>SerpApi key <input name="serpapiKey" type="password" autocomplete="off" placeholder="(not set)"></label>
+          <label>Searches <span class="hint">one per line: <b>what @ where</b>, e.g. <code>logistics OR "supply chain" @ Romania</code></span>
+            <textarea name="googleJobsSearches" rows="6"></textarea></label>
+          <button class="btn" type="button" id="serpapi-clear">Remove key</button>
+        </fieldset>
+        <fieldset>
           <legend>Company career boards</legend>
           <p class="hint">The name in the board's address, comma separated. Example: boards.greenhouse.io/<b>anthropic</b>, jobs.lever.co/<b>palantir</b>, jobs.ashbyhq.com/<b>openai</b>.</p>
           <label>Greenhouse <textarea name="greenhouseBoards" rows="2"></textarea></label>

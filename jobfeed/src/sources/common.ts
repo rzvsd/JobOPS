@@ -20,6 +20,8 @@ export interface Source {
   name: string;
   /** Minimum hours between two runs of this source (some APIs ask for few calls a day). */
   minIntervalHours: number;
+  /** Paid per call (free monthly quota): "Run now" does not bypass the interval. */
+  budgeted?: boolean;
   enabled(ctx: SourceContext): boolean;
   fetch(ctx: SourceContext): Promise<JobInput[]>;
   /** Fill in a description for a job seen for the first time (list pages without text). */
@@ -51,7 +53,7 @@ export async function fetchJson(
   const res = await ctx.fetchText(url, { accept: "application/json" });
   if (res.status === 404)
     throw new Error(
-      `not found (404): ${url.replace(/app_key=[^&]+/, "app_key=***")}`,
+      `not found (404): ${url.replace(/(app_key|api_key)=[^&]+/g, "$1=***")}`,
     );
   if (res.status !== 200)
     throw new Error(`HTTP ${res.status} from ${new URL(url).host}`);

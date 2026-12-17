@@ -37,7 +37,7 @@ export function safeError(err: unknown): string {
     return "the source sent data that is not valid JSON";
   const text = err instanceof Error ? err.message : String(err);
   return text
-    .replace(/(app_key|app_id|key|token|secret)=[^&\s;]+/gi, "$1=***")
+    .replace(/(app_key|app_id|api_key|key|token|secret)=[^&\s;]+/gi, "$1=***")
     .replace(/[\r\n\t]+/g, " ")
     .replace(/[^\x20-\x7e\u00a0-\u017f]/g, "")
     .slice(0, 300);
@@ -89,7 +89,7 @@ async function collectOnce(
     }
     const last = store.lastRunStart(source.name);
     if (
-      !opts.force &&
+      (!opts.force || source.budgeted) &&
       last &&
       now.getTime() - Date.parse(last) <
         source.minIntervalHours * HOUR - 5 * 60_000
