@@ -56,7 +56,7 @@ export const DEFAULT_SETTINGS: Settings = {
   // 6 searches a day = about 186 a month, inside SerpApi's free 250.
   googleJobsSearches: [
     'AI OR logistics OR "supply chain" @ Romania',
-    '"freight forwarding" OR logistics OR AI @ Dubai',
+    '"freight forwarding" OR logistics OR AI @ United Arab Emirates',
     "AI OR SAP OR Oracle OR logistics @ Germany",
     'logistics OR "supply chain" OR AI @ United Kingdom',
     "AI OR cloud OR logistics @ United States",
